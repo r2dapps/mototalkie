@@ -1,6 +1,6 @@
 {
-  "name": "BikeTalk — Tactical Radio Intercom",
-  "short_name": "BikeTalk",
+  "name": "Moto Talkie — Tactical Radio Intercom",
+  "short_name": "Moto Talkie",
   "description": "Offline-first local Wi-Fi & Hotspot P2P motorcycle intercom",
   "start_url": "./index.html",
   "scope": "./",

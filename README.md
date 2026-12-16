@@ -1,4 +1,4 @@
-# BikeTalk — Tactical Radio Intercom
+# Moto Talkie — Tactical Radio Intercom
 
 Offline-first, peer-to-peer WebRTC motorcycle and group voice intercom built as an installable Progressive Web App (PWA) with a zero-dependency local LAN/Hotspot signaling server.
 
@@ -7,7 +7,7 @@ Offline-first, peer-to-peer WebRTC motorcycle and group voice intercom built as 
 ## Key Features
 
 ### Hybrid Signaling & Zero-Internet Operation
-BikeTalk automatically selects the best available signaling path without locking you into a single network mode:
+Moto Talkie automatically selects the best available signaling path without locking you into a single network mode:
 - **Local Wi-Fi / Hotspot LAN WebSocket (`server.js`)**: Zero-dependency Node.js HTTP/HTTPS + RFC 6455 WebSocket hub for group rides over a phone hotspot or local router with no internet access.
 - **Offline Camera QR & Manual Key Pair**: Direct WebRTC SDP exchange via `QRCode`, `BarcodeDetector` / `jsQR`, and gzip-compressed `BTZ1:` tokens over `RTCPeerConnection` DataChannels — works with zero internet and no server.
 - **PeerJS Cloud Broker (`vendor/peerjs.min.js`)**: Automatic 4-digit channel discovery and STUN/WebRTC signaling when internet connectivity is available.
@@ -70,7 +70,7 @@ Serve the directory from any static HTTPS host (such as GitHub Pages). On first 
 | :--- | :--- |
 | `index.html` | Single-file PWA UI, WebRTC mesh engine, Web Audio DSP pipeline, QR pairing, and signaling client |
 | `server.js` | Zero-dependency HTTP/HTTPS static file server and RFC 6455 WebSocket signaling relay |
-| `sw.js` | Service worker (`biketalk-pwa-v9`) with network-first + 3s timeout cache fallback |
+| `sw.js` | Service worker (`mototalkie-pwa-v10`) with network-first + 3s timeout cache fallback |
 | `manifest.webmanifest` | Standalone PWA manifest and theme metadata |
 | `icon.svg`, `icon-*.png` | Vector icon and iOS/Android PNG icons (`180`, `192`, `512`) |
 | `CROSS_PLATFORM_PLAN.md` | Multi-channel architecture and native iOS/Android/Windows development plan |

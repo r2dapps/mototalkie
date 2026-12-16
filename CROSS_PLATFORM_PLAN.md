@@ -1,4 +1,4 @@
-# BikeTalk — Multi-Channel & Cross-Platform Development Plan
+# Moto Talkie — Multi-Channel & Cross-Platform Development Plan
 
 ## 1. Objective & Device Matrix
 
@@ -34,7 +34,7 @@ Instead of hardcoded demo labels, a production channel system separates **Channe
 ```
 
 - **Public Channels (`scope: "public"`):**
-  - Broadcast over local mDNS/UDP beacons so any nearby rider running BikeTalk sees the channel in the Channel Deck (`^` / `v` or list) and can join with one tap.
+  - Broadcast over local mDNS/UDP beacons so any nearby rider running Moto Talkie sees the channel in the Channel Deck (`^` / `v` or list) and can join with one tap.
   - Backlit **Green** LCD state in UI.
 - **Private Channels (`scope: "private"`):**
   - Protected by either a 4-digit PIN/passcode (`passcodeHash` verified via challenge-response during `JOIN_REQUEST`) or a QR invite token containing an ephemeral symmetric room key.
@@ -99,7 +99,7 @@ Because Xcode requires macOS to compile `.ipa` binaries, use a **Windows-first +
 - Add Private channel PIN verification and deterministic channel code mapping.
 
 ### Phase 2 — Native Discovery & Background Audio Foundation
-- Implement mDNS (`_biketalk._tcp.local`) + UDP subnet broadcast discovery so zero-internet hotspots require no server laptop.
+- Implement mDNS (`_mototalkie._tcp.local`) + UDP subnet broadcast discovery so zero-internet hotspots require no server laptop.
 - Wire iOS `AVAudioSession` + Android `ForegroundService` + Bluetooth HFP/SCO helmet mic routing.
 
 ### Phase 3 — Direct Calling & Offline Notifications

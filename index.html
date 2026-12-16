@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#14171c" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="BikeTalk" />
+  <meta name="apple-mobile-web-app-title" content="Moto Talkie" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>BikeTalk — Tactical Radio Intercom</title>
-  <meta name="description" content="BikeTalk is an offline-first peer-to-peer WebRTC motorcycle and group walkie-talkie intercom PWA with local Wi-Fi, hotspot, QR pairing, and real-time voice DSP filters." />
-  <meta name="keywords" content="BikeTalk, motorcycle intercom, offline walkie talkie, WebRTC intercom, helmet radio PWA, P2P voice chat, group ride radio" />
+  <title>Moto Talkie — Tactical Radio Intercom</title>
+  <meta name="description" content="Moto Talkie is an offline-first peer-to-peer WebRTC motorcycle and group walkie-talkie intercom PWA with local Wi-Fi, hotspot, QR pairing, and real-time voice DSP filters." />
+  <meta name="keywords" content="Moto Talkie, MotoTalkie, motorcycle intercom, offline walkie talkie, WebRTC intercom, helmet radio PWA, P2P voice chat, group ride radio" />
   <meta name="robots" content="index, follow" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="BikeTalk — Tactical Radio Intercom" />
-  <meta property="og:description" content="Offline-first P2P WebRTC motorcycle and group radio intercom with local Wi-Fi, QR pairing, multi-channel deck, and voice DSP filters." />
+  <meta property="og:title" content="Moto Talkie — Tactical Radio Intercom" />
+  <meta property="og:description" content="Offline-first P2P WebRTC motorcycle and group radio intercom with local Wi-Fi, QR pairing, and voice DSP filters." />
   <meta property="og:image" content="./icon-512.png" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="BikeTalk — Tactical Radio Intercom" />
+  <meta name="twitter:title" content="Moto Talkie — Tactical Radio Intercom" />
   <meta name="twitter:description" content="Offline-first P2P WebRTC motorcycle and group radio intercom." />
   <meta name="twitter:image" content="./icon-512.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -1418,7 +1418,7 @@
 <body>
 
   <main id="chassisRoot" class="app-shell">
-    <h1 class="visually-hidden">BikeTalk Tactical Radio Intercom</h1>
+    <h1 class="visually-hidden">Moto Talkie Tactical Radio Intercom</h1>
 
     <!-- FLASHING WARNING ICON OVERLAY -->
     <div id="warnOverlay" role="alert" class="warn-overlay hidden" title="Tap to dismiss warning">
@@ -2183,15 +2183,15 @@
         });
 
         try {
-          localStorage.setItem("biketalk_theme_style", t);
-          localStorage.setItem("biketalk_theme_mode", m);
+          localStorage.setItem("mototalkie_theme_style", t);
+          localStorage.setItem("mototalkie_theme_mode", m);
         } catch (_) {}
       }
 
       try {
         applyThemeAndMode(
-          localStorage.getItem("biketalk_theme_style") || "tactical",
-          localStorage.getItem("biketalk_theme_mode") || "dark"
+          localStorage.getItem("mototalkie_theme_style") || localStorage.getItem("biketalk_theme_style") || "tactical",
+          localStorage.getItem("mototalkie_theme_mode") || localStorage.getItem("biketalk_theme_mode") || "dark"
         );
       } catch (_) {
         applyThemeAndMode("tactical", "dark");
@@ -2645,10 +2645,10 @@
       // =========================================================================
       // 6. HYBRID SIGNALING BUS (LAN WebSocket + BroadcastChannel + PeerJS + DataChannel)
       // =========================================================================
-      const CHANNEL_NAME = "biketalk_local_lan_bus_v3";
+      const CHANNEL_NAME = "mototalkie_local_lan_bus_v3";
       const bc = ("BroadcastChannel" in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
-      function hostBrokerIdForCode(code) { return `biketalk-v3-host-${code}`; }
+      function hostBrokerIdForCode(code) { return `mototalkie-v3-host-${code}`; }
 
       function isPrivateLanHost(hostname) {
         if (!hostname) return false;
@@ -3397,7 +3397,7 @@
         };
 
         pc.ondatachannel = (ev) => {
-          if (ev.channel && ev.channel.label === "biketalk-chat") attachDataChannel(session, ev.channel);
+          if (ev.channel && ev.channel.label === "mototalkie-chat") attachDataChannel(session, ev.channel);
         };
 
         pc.onicecandidate = (event) => {
@@ -3465,7 +3465,7 @@
         const session = state.peers.get(targetPeerId);
         if (!session || session.pc.signalingState === "closed") return;
         try {
-          if (!session.dc && !iceRestart) attachDataChannel(session, session.pc.createDataChannel("biketalk-chat"));
+          if (!session.dc && !iceRestart) attachDataChannel(session, session.pc.createDataChannel("mototalkie-chat"));
           const offer = await session.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false, iceRestart });
           offer.sdp = tuneSdpForOpusVoice(offer.sdp);
           await session.pc.setLocalDescription(offer);
@@ -4267,7 +4267,7 @@
         state.peerId = freshPeerId();
         removePeerSession("OFFLINE-HOST");
         const session = getOrCreatePeerSession("OFFLINE-HOST", "OFFLINE HOST", "HOST", { offlineOnly: true, isManualOffline: true });
-        attachDataChannel(session, session.pc.createDataChannel("biketalk-chat"));
+        attachDataChannel(session, session.pc.createDataChannel("mototalkie-chat"));
         const offer = await session.pc.createOffer({ offerToReceiveAudio: true });
         offer.sdp = tuneSdpForOpusVoice(offer.sdp);
         await session.pc.setLocalDescription(offer);
@@ -4458,7 +4458,7 @@
 
           state.role = "CLIENT";
           state.peerId = freshPeerId();
-          state.hostLogicalId = (targetHostId && !targetHostId.startsWith("biketalk-v3-host-")) ? targetHostId : null;
+          state.hostLogicalId = (targetHostId && !targetHostId.startsWith("mototalkie-v3-host-")) ? targetHostId : null;
           state.rosterSnapshot = [];
           state.rideCode = cleanCode;
           state.pendingLanJoin = { type: "JOIN_REQUEST", to: targetHostId || hostBrokerIdForCode(cleanCode), rideCode: cleanCode };
@@ -4716,7 +4716,7 @@
       // =========================================================================
       (function loadSavedChannels() {
         try {
-          const saved = JSON.parse(localStorage.getItem("biketalk_channels_v1") || "null");
+          const saved = JSON.parse(localStorage.getItem("mototalkie_channels_v1") || localStorage.getItem("biketalk_channels_v1") || "null");
           if (saved && Array.isArray(saved.public) && saved.public.length && Array.isArray(saved.private) && saved.private.length) {
             state.channels = saved;
           }
@@ -4724,7 +4724,7 @@
       })();
 
       function saveChannels() {
-        try { localStorage.setItem("biketalk_channels_v1", JSON.stringify(state.channels)); } catch (_) {}
+        try { localStorage.setItem("mototalkie_channels_v1", JSON.stringify(state.channels)); } catch (_) {}
       }
 
       function getActivePresetChannel() {
