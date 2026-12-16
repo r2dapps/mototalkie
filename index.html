@@ -1,68 +1,109 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#16191e" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BikeTalk — Tactical Radio Intercom</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- QR Code Generator for instant Host-to-Rider pairing -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- PeerJS for cross-device hotspot/Wi-Fi signaling + local BroadcastChannel fallback -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <script>
-    if (typeof tailwind !== "undefined") {
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'system-ui', 'sans-serif'],
-              mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-            }
-          }
-        }
-      };
-    }
-  </script>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- Local offline-cached libraries (zero internet dependency) -->
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./vendor/jsQR.min.js"></script>
+  <script src="./vendor/peerjs.min.js"></script>
+
   <style>
-    .speaker-grille {
-      background-image: radial-gradient(#090b0e 1.5px, transparent 1.5px);
-      background-size: 7px 7px;
+    :root {
+      --bg-page: #080a0c;
+      --bg-chassis: #16191e;
+      --border-chassis: #2a2f37;
+      --bg-card: #111418;
+      --border-card: #262b33;
+      --bg-input: #040507;
+      --border-input: #27272a;
+      --bg-btn-sec: #222730;
+      --bg-btn-sec-hover: #2c3340;
+      --border-btn-sec: #3f3f46;
+      --text-main: #f4f4f5;
+      --text-muted: #9ca3af;
+      --text-dim: #71717a;
+      --lcd-bg: #0d120f;
+      --lcd-border: #252b28;
+      --lcd-divider: rgba(6, 78, 59, 0.7);
+      --lcd-label: #059669;
+      --lcd-value: #34d399;
+      --lcd-sub: #6ee7b7;
+      --grille-dot: #090b0e;
+      --chassis-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+      --btn-shadow: 0 4px 0 #090b0e, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --btn-shadow-active: 0 1px 0 #090b0e;
+      --chip-bg: #090b0e;
+      --accent-amber: #f59e0b;
+      --accent-amber-text: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-emerald-text: #34d399;
+      --accent-red: #dc2626;
     }
-    .tactical-chassis {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 25px 50px -12px rgba(0, 0, 0, 0.85);
+
+    html[data-theme="light"] {
+      --bg-page: #dbe3ec;
+      --bg-chassis: #f8fafc;
+      --border-chassis: #cbd5e1;
+      --bg-card: #ffffff;
+      --border-card: #cbd5e1;
+      --bg-input: #f1f5f9;
+      --border-input: #94a3b8;
+      --bg-btn-sec: #e2e8f0;
+      --bg-btn-sec-hover: #cbd5e1;
+      --border-btn-sec: #94a3b8;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --text-dim: #475569;
+      --lcd-bg: #e6f4ea;
+      --lcd-border: #86efac;
+      --lcd-divider: #a7f3d0;
+      --lcd-label: #047857;
+      --lcd-value: #064e3b;
+      --lcd-sub: #065f46;
+      --grille-dot: #94a3b8;
+      --chassis-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 36px -12px rgba(15, 23, 42, 0.25);
+      --btn-shadow: 0 4px 0 #94a3b8, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      --btn-shadow-active: 0 1px 0 #94a3b8;
+      --chip-bg: #f1f5f9;
+      --accent-amber: #f59e0b;
+      --accent-amber-text: #b45309;
+      --accent-emerald: #10b981;
+      --accent-emerald-text: #047857;
+      --accent-red: #dc2626;
     }
-    .lcd-bezel {
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .tactile-btn {
-      box-shadow:
-        0 4px 0 #090b0e,
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
-      touch-action: manipulation;
-      min-height: 40px;
+
+    .mono {
+      font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
     }
-    .tactile-btn:active, .tactile-btn.pressed {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #090b0e;
-    }
-    :where(button, input, select, textarea, summary):focus-visible {
-      outline: 2px solid #fbbf24;
-      outline-offset: 2px;
-    }
-    #hostQrBox img, #hostQrBox canvas {
-      margin: 0 auto;
-      border-radius: 8px;
-    }
-    @keyframes warnPulse {
-      0%, 100% { border-color: #ef4444; box-shadow: 0 0 25px rgba(239, 68, 68, 0.65); }
-      50% { border-color: #fbbf24; box-shadow: 0 0 35px rgba(251, 191, 36, 0.85); }
-    }
-    .warn-flash {
-      animation: warnPulse 0.45s ease-in-out 4;
-    }
+
+    .hidden { display: none !important; }
+
     .visually-hidden:where(:not(:focus-within, :active)) {
       position: absolute !important;
       clip-path: inset(50%) !important;
@@ -74,269 +115,897 @@
       border: 0 !important;
       white-space: nowrap !important;
     }
+
+    .chassis {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-chassis);
+      border: 2px solid var(--border-chassis);
+      border-radius: 30px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--chassis-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .chassis {
+        max-width: 840px;
+        border-radius: 36px;
+        padding: 22px;
+      }
+      .console-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: stretch;
+      }
+    }
+
+    .console-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .bay {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .unit-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hw-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.5);
+      background: #52525b;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .unit-id-text {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      min-height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .banner {
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .banner-err {
+      background: #450a0a;
+      border-color: #b91c1c;
+      color: #fecaca;
+    }
+    .banner-ok {
+      background: #022c22;
+      border-color: #047857;
+      color: #a7f3d0;
+    }
+    html[data-theme="light"] .banner-err {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #7f1d1d;
+    }
+    html[data-theme="light"] .banner-ok {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #064e3b;
+    }
+
+    .pwa-banner {
+      border-radius: 12px;
+      padding: 9px 12px;
+      border: 1px solid var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lcd {
+      background: var(--lcd-bg);
+      border: 2px solid var(--lcd-border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lcd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--lcd-divider);
+      padding-bottom: 8px;
+    }
+
+    .lcd-role {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--accent-amber-text);
+    }
+
+    .lcd-status-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #52525b;
+    }
+
+    .lcd-status-text {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--lcd-value);
+    }
+
+    .lcd-mid {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+
+    .lcd-mini-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--lcd-label);
+      text-transform: uppercase;
+    }
+
+    .lcd-code {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--lcd-value);
+      line-height: 1.05;
+      margin-top: 2px;
+    }
+
+    .lcd-telemetry {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--lcd-sub);
+      margin-top: 4px;
+    }
+
+    .meters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--lcd-divider);
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--lcd-label);
+      margin-bottom: 4px;
+      gap: 4px;
+    }
+
+    .meter-label-val {
+      color: var(--lcd-value);
+      max-width: 90px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--lcd-divider);
+    }
+
+    .meter-fill-tx {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-amber);
+      transition: width 60ms linear;
+    }
+
+    .meter-fill-rx {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-emerald);
+      transition: width 60ms linear;
+    }
+
+    .speaker-grille {
+      height: 36px;
+      width: 100%;
+      border-radius: 12px;
+      background-image: radial-gradient(var(--grille-dot) 1.5px, transparent 1.5px);
+      background-size: 7px 7px;
+      border: 1px solid var(--border-card);
+      opacity: 0.85;
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-input);
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: var(--accent-amber);
+    }
+
+    .code-input {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.25em;
+      text-align: center;
+      color: var(--accent-amber-text);
+    }
+
+    .tactile-btn {
+      box-shadow: var(--btn-shadow);
+      touch-action: manipulation;
+      min-height: 40px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .tactile-btn:active, .tactile-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: var(--btn-shadow-active);
+    }
+
+    .btn-amber {
+      background: #f59e0b;
+      color: #090b0e;
+    }
+    .btn-amber:hover { background: #fbbf24; }
+
+    .btn-emerald {
+      background: #10b981;
+      color: #04130d;
+    }
+    .btn-emerald:hover { background: #34d399; }
+
+    .btn-red {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-red:hover { background: #ef4444; }
+
+    .btn-sec {
+      background: var(--bg-btn-sec);
+      border-color: var(--border-btn-sec);
+      color: var(--text-main);
+    }
+    .btn-sec:hover { background: var(--bg-btn-sec-hover); }
+
+    .mini-btn {
+      padding: 5px 9px;
+      min-height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border-card);
+      background: var(--chip-bg);
+      color: var(--text-main);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn-active {
+      background: #10b981;
+      color: #04130d;
+      border-color: #059669;
+    }
+
+    .mini-btn-amber {
+      background: #f59e0b;
+      color: #090b0e;
+      border-color: #d97706;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 112px;
+    }
+
+    .role-key {
+      flex-direction: column;
+      padding: 18px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 5px;
+    }
+
+    .mode-tab {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-dim);
+    }
+
+    .mode-tab-live {
+      background: #10b981;
+      color: #04130d;
+    }
+
+    .mode-tab-ptt {
+      background: #f59e0b;
+      color: #090b0e;
+    }
+
+    .tx-primary {
+      width: 100%;
+      min-height: 112px;
+      flex: 1;
+      flex-direction: column;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .tx-muted-host {
+      background: #450a0a;
+      border: 2px solid #dc2626;
+      color: #fecaca;
+    }
+
+    .tx-ptt-idle {
+      background: var(--bg-btn-sec);
+      border: 2px solid #f59e0b;
+      color: var(--accent-amber-text);
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .row-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 165px;
+      overflow-y: auto;
+    }
+
+    .roster-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 148px;
+      min-height: 148px;
+    }
+    .qr-box img, .qr-box canvas {
+      margin: 0 auto;
+      border-radius: 6px;
+    }
+
+    .quick-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .quick-card-btn {
+      padding: 8px 4px;
+      min-height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-btn-sec);
+      color: var(--text-main);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .quick-card-btn:hover { background: var(--bg-btn-sec-hover); }
+
+    .chat-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 135px;
+      overflow-y: auto;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+    }
+
+    .chat-msg {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .scanner-video {
+      width: 100%;
+      max-height: 190px;
+      border-radius: 12px;
+      background: #000000;
+      object-fit: cover;
+      border: 1px solid var(--accent-amber);
+    }
+
+    /* Flashing Warning Overlay */
+    .warn-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(127, 29, 29, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      animation: warnFlashBg 0.45s ease-in-out infinite alternate;
+      cursor: pointer;
+    }
+
+    @keyframes warnFlashBg {
+      0% { background: rgba(127, 29, 29, 0.86); }
+      100% { background: rgba(180, 83, 9, 0.88); }
+    }
+
+    @keyframes warnPulse {
+      0%, 100% { border-color: #ef4444; box-shadow: 0 0 25px rgba(239, 68, 68, 0.65); }
+      50% { border-color: #fbbf24; box-shadow: 0 0 35px rgba(251, 191, 36, 0.85); }
+    }
+
+    .warn-flash {
+      animation: warnPulse 0.45s ease-in-out 5;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+    .pulse { animation: pulseDot 1.2s ease-in-out infinite; }
+
+    :where(button, input, select, textarea, summary):focus-visible {
+      outline: 2px solid #f59e0b;
+      outline-offset: 2px;
+    }
   </style>
 </head>
-<body class="bg-[#080a0c] text-zinc-100 min-h-screen flex items-center justify-center p-3 sm:p-6 md:p-8 font-sans antialiased select-none">
+<body>
 
-  <!-- RESPONSIVE RUGGED RADIO CHASSIS -->
-  <main id="chassisRoot" class="w-full max-w-[440px] md:max-w-[840px] bg-[#16191e] border-2 border-[#2a2f37] rounded-[30px] sm:rounded-[36px] p-4 sm:p-6 flex flex-col gap-4 tactical-chassis relative">
+  <main id="chassisRoot" class="chassis">
     <h1 class="visually-hidden">BikeTalk Tactical Radio Intercom</h1>
 
-    <!-- TOP ANTENNA & LED HARDWARE BAR -->
-    <header class="flex items-center justify-between px-2 pt-0.5 gap-2 flex-wrap">
-      <div class="flex items-center gap-2.5">
-        <span id="hwLed" class="w-3 h-3 rounded-full bg-zinc-700 border border-black transition-all duration-200" aria-hidden="true"></span>
-        <span id="unitIdLabel" class="font-mono text-xs font-bold tracking-[0.2em] text-zinc-400">BT-TAC UNIT</span>
-      </div>
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <span id="sigBusBadge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-zinc-400 border border-zinc-800">BUS: LOCAL</span>
-        <span id="iceModeBadge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-emerald-400 border border-zinc-800">ICE: LAN+STUN</span>
-        <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-amber-400 border border-zinc-800">DTLS-SRTP</span>
-      </div>
-    </header>
-
-    <!-- INLINE TACTICAL ALERT STRIP -->
-    <div id="bannerBox" role="status" aria-live="polite" class="hidden rounded-xl px-3.5 py-2.5 border font-mono text-xs flex items-center justify-between gap-2">
-      <span id="bannerMessage" class="truncate font-bold"></span>
-      <button type="button" id="btnCloseBanner" aria-label="Dismiss alert" class="font-bold uppercase px-2 py-0.5 rounded bg-black/30 min-w-[28px] min-h-[28px]">X</button>
+    <!-- FLASHING WARNING ICON OVERLAY -->
+    <div id="warnOverlay" role="alert" class="warn-overlay hidden" title="Tap to dismiss warning">
+      <svg class="pulse" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#fef08a" stroke-width="2.2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+      </svg>
+      <div class="mono" style="font-size:20px;font-weight:800;letter-spacing:0.14em;color:#ffffff;">WARNING FROM HOST</div>
+      <div class="mono" style="font-size:11px;font-weight:700;color:#fef08a;">TAP TO DISMISS</div>
     </div>
 
-    <!-- RESPONSIVE MAIN CONSOLE GRID -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+    <!-- CLEAN TOP BAR (Callsign + Light/Dark Theme Toggle Only) -->
+    <header class="top-bar">
+      <div class="unit-badge">
+        <span id="hwLed" class="hw-led" aria-hidden="true"></span>
+        <span id="unitIdLabel" class="mono unit-id-text">BT-TAC UNIT</span>
+      </div>
+      <button type="button" id="btnToggleTheme" class="mono theme-btn" aria-label="Toggle Light or Dark Theme">
+        <span id="themeIcon">☀</span>
+        <span id="themeLabel">DAY</span>
+      </button>
+    </header>
 
-      <!-- LEFT BAY: TELEMETRY LCD, CONNECTED ROSTER & SPEAKER GRILLE -->
-      <div class="flex flex-col justify-between gap-3.5">
-        <!-- BACKLIT TACTICAL LCD SCREEN -->
-        <section aria-label="Radio Telemetry Display" class="bg-[#0d120f] border-2 border-[#252b28] rounded-2xl p-4 lcd-bezel flex flex-col gap-3 justify-between">
-          <!-- LCD Top Row: Mode & Link State -->
-          <div class="flex items-center justify-between border-b border-emerald-950/80 pb-2">
-            <span id="roleBadge" class="font-mono text-xs font-extrabold tracking-widest text-amber-400">STANDBY</span>
-            <div class="flex items-center gap-2">
-              <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-zinc-600" aria-hidden="true"></span>
-              <span id="statusText" class="font-mono text-xs font-bold tracking-wider text-emerald-400">READY</span>
+    <!-- PWA INSTALL BANNER -->
+    <div id="pwaInstallBanner" class="pwa-banner hidden" role="region" aria-label="Install App">
+      <span id="pwaBannerText" class="mono">INSTALL APP FOR OFFLINE RIDES</span>
+      <div class="row-wrap">
+        <button type="button" id="btnPwaInstall" class="mini-btn mini-btn-amber">INSTALL</button>
+        <button type="button" id="btnPwaDismiss" class="mini-btn" aria-label="Dismiss install banner">X</button>
+      </div>
+    </div>
+
+    <!-- INLINE ALERT BANNER -->
+    <div id="bannerBox" role="status" aria-live="polite" class="banner hidden">
+      <span id="bannerMessage" class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <button type="button" id="btnCloseBanner" class="mini-btn" aria-label="Dismiss alert">X</button>
+    </div>
+
+    <!-- MAIN CONSOLE GRID -->
+    <div class="console-grid">
+
+      <!-- LEFT BAY: LCD TELEMETRY, COLLAPSIBLE ROSTER, SPEAKER GRILLE -->
+      <div class="bay">
+        <section aria-label="Radio Telemetry Display" class="lcd">
+          <div class="lcd-top">
+            <span id="roleBadge" class="mono lcd-role">STANDBY</span>
+            <div class="lcd-status-wrap">
+              <span id="statusDot" class="status-dot" aria-hidden="true"></span>
+              <span id="statusText" class="mono lcd-status-text">READY</span>
             </div>
           </div>
 
-          <!-- LCD Center Readout: Channel Code & Telemetry -->
-          <div class="flex items-baseline justify-between py-1">
+          <div class="lcd-mid">
             <div>
-              <div class="font-mono text-[10px] tracking-widest text-emerald-700 uppercase">CH CODE</div>
-              <div id="lcdMainCode" class="font-mono text-4xl sm:text-5xl font-extrabold tracking-[0.18em] text-emerald-400 leading-none mt-1">----</div>
+              <div class="mono lcd-mini-label">CH CODE</div>
+              <div id="lcdMainCode" class="mono lcd-code">----</div>
             </div>
-            <div class="text-right font-mono">
-              <div class="text-[10px] text-emerald-700">NODES &amp; RTT</div>
-              <div class="text-sm sm:text-base font-bold text-emerald-300 mt-1">
-                <span id="statNodes">0</span> <span class="text-emerald-700">|</span> <span id="statRtt">--ms</span>
+            <div style="text-align:right;" class="mono">
+              <div class="lcd-mini-label">NODES &amp; RTT</div>
+              <div class="lcd-telemetry">
+                <span id="statNodes">0</span> <span>|</span> <span id="statRtt">--ms</span>
               </div>
             </div>
           </div>
 
-          <!-- LCD Dual Signal Bars (TX / RX) -->
-          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-emerald-950/80">
+          <div class="meters-grid">
             <div>
-              <div class="flex justify-between font-mono text-[10px] text-emerald-600 mb-1">
+              <div class="mono meter-head">
                 <span>TX MIC</span>
-                <span id="activeMicLabel" class="truncate max-w-[95px] text-emerald-400">INT</span>
+                <span id="activeMicLabel" class="meter-label-val">INT</span>
               </div>
-              <div class="w-full h-2.5 bg-black rounded-sm overflow-hidden border border-emerald-950">
-                <div id="localMeter" class="h-full w-0 bg-amber-400 transition-all duration-75"></div>
+              <div class="meter-track">
+                <div id="localMeter" class="meter-fill-tx"></div>
               </div>
             </div>
             <div>
-              <div class="flex justify-between font-mono text-[10px] text-emerald-600 mb-1">
+              <div class="mono meter-head">
                 <span>RX EAR</span>
-                <span id="activeSpeakerLabel" class="truncate max-w-[95px] text-emerald-400">BT</span>
+                <span id="activeSpeakerLabel" class="meter-label-val">BT</span>
               </div>
-              <div class="w-full h-2.5 bg-black rounded-sm overflow-hidden border border-emerald-950">
-                <div id="remoteMeter" class="h-full w-0 bg-emerald-400 transition-all duration-75"></div>
+              <div class="meter-track">
+                <div id="remoteMeter" class="meter-fill-rx"></div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- CONNECTED UNITS ROSTER (Visible when active) -->
-        <section id="rosterCard" aria-label="Active Squad Roster" class="hidden bg-[#111418] border border-[#262b33] rounded-2xl p-3 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-mono text-[10px] font-bold tracking-widest text-zinc-400">ACTIVE SQUAD ROSTER</span>
-            <span id="rosterCountBadge" class="font-mono text-[10px] font-bold text-emerald-400">1 ONLINE</span>
+        <!-- COLLAPSIBLE CONNECTED SQUAD ROSTER (Auto-collapses when connected) -->
+        <section id="rosterCard" aria-label="Active Squad Roster" class="card hidden">
+          <div class="row-between">
+            <span id="rosterCountBadge" class="mono" style="font-size:11px;font-weight:800;color:var(--accent-emerald-text);">SQUAD • 1 ONLINE</span>
+            <button type="button" id="btnToggleRoster" aria-expanded="true" aria-controls="rosterListWrap" class="mini-btn mono">HIDE</button>
           </div>
-          <div id="connectedUsersList" class="flex flex-col gap-1.5 max-h-[165px] overflow-y-auto pr-0.5"></div>
+          <div id="rosterListWrap">
+            <div id="connectedUsersList" class="roster-list"></div>
+          </div>
         </section>
 
-        <!-- ACOUSTIC SPEAKER GRILLE -->
-        <div class="h-9 md:h-11 w-full rounded-xl speaker-grille border border-[#23272f] opacity-80" aria-hidden="true"></div>
+        <div class="speaker-grille" aria-hidden="true"></div>
       </div>
 
       <!-- RIGHT BAY: ACTIVE CONTROLS & MODES -->
-      <div class="flex flex-col justify-between">
+      <div class="bay">
 
-        <!-- =================================================================
-             MODE 1: STANDBY / CHANNEL SELECTOR
-             ================================================================= -->
-        <section id="screenHome" class="flex flex-col justify-between gap-3.5 h-full">
-          <!-- Callsign & Audio I/O Matrix -->
-          <div class="bg-[#111418] border border-[#262b33] rounded-2xl p-3.5 flex flex-col gap-2.5">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-[11px] font-bold tracking-widest text-zinc-400">UNIT &amp; AUDIO</span>
-              <button type="button" id="btnRefreshDevices" class="font-mono text-[10px] font-bold text-amber-400 hover:text-amber-300 px-2.5 py-1 rounded bg-black/60 border border-zinc-800 min-h-[28px]">
-                SCAN HW
-              </button>
+        <!-- MODE 1: STANDBY / HOME -->
+        <section id="screenHome" class="bay" style="height:100%;">
+          <div class="card">
+            <div class="row-between">
+              <span class="mono" style="font-size:11px;font-weight:800;color:var(--text-muted);letter-spacing:0.1em;">UNIT &amp; AUDIO</span>
+              <button type="button" id="btnRefreshDevices" class="mini-btn mono" style="color:var(--accent-amber-text);">SCAN HW</button>
             </div>
             <label for="callsignInput" class="visually-hidden">Unit Callsign</label>
-            <input
-              id="callsignInput"
-              type="text"
-              maxlength="12"
-              placeholder="CALLSIGN (E.G. RIDER-1)"
-              class="w-full rounded-xl bg-black border border-zinc-800 text-amber-400 font-mono text-xs font-bold uppercase px-3 py-2.5 focus:outline-none focus:border-amber-500"
-            />
+            <input id="callsignInput" type="text" maxlength="12" placeholder="CALLSIGN (E.G. RIDER-1)" class="mono field-input" style="color:var(--accent-amber-text);text-transform:uppercase;" />
             <label for="micSelect" class="visually-hidden">Microphone Input</label>
-            <select id="micSelect" class="w-full rounded-xl bg-black border border-zinc-800 text-zinc-200 font-mono text-xs px-3 py-2.5 focus:outline-none focus:border-amber-500">
+            <select id="micSelect" class="mono field-select">
               <option value="">MIC: DEFAULT</option>
             </select>
             <div id="speakerSelectWrap">
               <label for="speakerSelect" class="visually-hidden">Speaker Output</label>
-              <select id="speakerSelect" class="w-full rounded-xl bg-black border border-zinc-800 text-zinc-200 font-mono text-xs px-3 py-2.5 focus:outline-none focus:border-amber-500">
+              <select id="speakerSelect" class="mono field-select">
                 <option value="">OUT: DEFAULT</option>
               </select>
             </div>
           </div>
 
-          <!-- Primary Dual-Role Tactical Keys -->
-          <div class="grid grid-cols-2 gap-3 flex-1 min-h-[116px]">
-            <button type="button" id="btnGoCreate" class="tactile-btn rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-5 px-3 flex flex-col items-center justify-center gap-1.5 transition">
-              <svg class="w-7 h-7" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z"/></svg>
-              <span class="font-mono text-xs tracking-wider">HOST TX</span>
+          <div class="role-grid">
+            <button type="button" id="btnGoCreate" class="tactile-btn btn-amber role-key">
+              <svg width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z"/></svg>
+              <span class="mono">HOST TX</span>
             </button>
-
-            <button type="button" id="btnGoJoin" class="tactile-btn rounded-2xl bg-[#222730] hover:bg-[#2a303b] border border-zinc-700 text-zinc-100 font-extrabold py-5 px-3 flex flex-col items-center justify-center gap-1.5 transition">
-              <svg class="w-7 h-7 text-emerald-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
-              <span class="font-mono text-xs tracking-wider">SCAN RX</span>
+            <button type="button" id="btnGoJoin" class="tactile-btn btn-sec role-key">
+              <svg width="28" height="28" aria-hidden="true" fill="none" stroke="#10b981" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <span class="mono">SCAN RX</span>
             </button>
           </div>
         </section>
 
-        <!-- =================================================================
-             MODE 2: SCANNER & QUICK 4-DIGIT CODE LOCK
-             ================================================================= -->
-        <section id="screenJoin" class="hidden flex flex-col justify-between gap-3 h-full">
-          <!-- Discovered Channels -->
-          <div class="bg-[#111418] border border-[#262b33] rounded-2xl p-3 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-[10px] font-bold tracking-widest text-zinc-400">LOCAL CHANNELS</span>
-              <button type="button" id="btnScanRides" class="font-mono text-[10px] font-bold text-emerald-400 px-2.5 py-1 rounded bg-black/50 border border-zinc-800 min-h-[28px]">
-                SWEEP
-              </button>
+        <!-- MODE 2: SCANNER & JOIN (AUTO-LIST + 4-DIGIT CODE + OFFLINE QR PAIR) -->
+        <section id="screenJoin" class="bay hidden" style="height:100%;">
+          <div class="card">
+            <div class="row-between">
+              <span class="mono" style="font-size:10px;font-weight:800;color:var(--text-muted);letter-spacing:0.1em;">NEARBY HOSTS</span>
+              <button type="button" id="btnScanRides" class="mini-btn mono" style="color:var(--accent-emerald-text);">SWEEP</button>
             </div>
-            <div id="discoveredList" class="flex flex-col gap-2 min-h-[54px] justify-center">
-              <div class="font-mono text-xs text-zinc-500 text-center">ENTER 4-DIGIT CODE BELOW</div>
+            <div id="discoveredList" style="display:flex;flex-direction:column;gap:8px;min-height:52px;justify-content:center;">
+              <div class="mono" style="font-size:11px;color:var(--text-dim);text-align:center;">SEARCHING LOCAL WI-FI / HOTSPOT...</div>
             </div>
           </div>
 
-          <!-- Direct 4-Digit Channel Code Entry (Works across Hotspot Wi-Fi & Local) -->
-          <div class="bg-[#111418] border border-[#262b33] rounded-2xl p-3 flex items-center gap-2">
+          <div class="card" style="flex-direction:row;align-items:center;">
             <label for="joinCodeInput" class="visually-hidden">4-Digit Channel Code</label>
-            <input
-              id="joinCodeInput"
-              type="text"
-              inputmode="numeric"
-              maxlength="4"
-              placeholder="4-DIGIT CODE"
-              class="flex-1 min-w-0 rounded-xl bg-black border border-zinc-800 text-amber-400 font-mono text-base font-extrabold tracking-[0.25em] text-center py-2.5 px-3 focus:outline-none focus:border-emerald-500"
-            />
-            <button type="button" id="btnJoinByCode" class="tactile-btn rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-xs font-extrabold px-5 py-3 tracking-wider shrink-0">
-              LOCK
-            </button>
+            <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="CODE" class="mono field-input code-input" style="flex:1;" />
+            <button type="button" id="btnJoinByCode" class="tactile-btn btn-emerald mono" style="padding:12px 20px;font-size:12px;">LOCK</button>
           </div>
 
-          <!-- Collapsible Offline Direct Pair (Zero-Internet Hotspot/LAN Fallback) -->
-          <details id="offlineJoinDetails" class="bg-[#111418] border border-[#262b33] rounded-2xl p-3">
-            <summary class="cursor-pointer font-mono text-[10px] font-bold tracking-wider text-zinc-400 hover:text-emerald-400">
-              + OFFLINE DIRECT PAIR (NO INTERNET)
+          <!-- OFFLINE CAMERA QR PAIR (NO INTERNET & NO SERVER NEEDED) -->
+          <details id="offlineJoinDetails" class="card">
+            <summary class="mono" style="cursor:pointer;font-size:10px;font-weight:800;color:var(--accent-emerald-text);letter-spacing:0.06em;">
+              + OFFLINE QR PAIR (NO INTERNET)
             </summary>
-            <div class="flex flex-col gap-2 mt-2.5">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" id="btnClientCreateManualOffer" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono text-[10px] font-bold py-2.5">1. GEN KEY</button>
-                <button type="button" id="btnCopyClientOffer" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono text-[10px] font-bold py-2.5">2. COPY</button>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button type="button" id="btnClientShowOfflineQr" class="mini-btn mono" style="padding:9px 6px;">1. SHOW MY QR</button>
+                <button type="button" id="btnClientScanHostQr" class="mini-btn mini-btn-active mono" style="padding:9px 6px;">2. SCAN HOST QR</button>
               </div>
-              <label for="clientLocalOfferOutput" class="visually-hidden">Your Offline Offer Key</label>
-              <textarea id="clientLocalOfferOutput" rows="2" readonly placeholder="YOUR RX KEY..." class="w-full rounded-xl bg-black border border-zinc-800 text-amber-400 p-2 text-[10px] font-mono select-all"></textarea>
-              <label for="clientRemoteAnswerInput" class="visually-hidden">Paste Host Answer Key</label>
-              <textarea id="clientRemoteAnswerInput" rows="2" placeholder="3. PASTE HOST KEY..." class="w-full rounded-xl bg-black border border-zinc-800 text-zinc-200 p-2 text-[10px] font-mono focus:outline-none focus:border-emerald-500"></textarea>
-              <button type="button" id="btnClientAcceptManualAnswer" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-[11px] font-extrabold py-2.5">4. LOCK OFFLINE</button>
+              <div id="clientOfflineQrWrap" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div id="clientOfflineQrBox" class="qr-box"></div>
+                <span class="mono" style="font-size:10px;color:var(--text-muted);">HOST SCANS THIS QR, THEN YOU SCAN HOST QR</span>
+              </div>
+              <div id="clientScannerWrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+                <video id="clientScannerVideo" class="scanner-video" autoplay playsinline muted></video>
+                <button type="button" id="btnStopClientScan" class="mini-btn mono">STOP CAMERA</button>
+              </div>
+              <details>
+                <summary class="mono" style="cursor:pointer;font-size:10px;color:var(--text-dim);">MANUAL KEY FALLBACK (NO CAMERA)</summary>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                    <button type="button" id="btnCopyClientOffer" class="mini-btn mono">COPY MY KEY</button>
+                    <button type="button" id="btnClientAcceptManualAnswer" class="mini-btn mini-btn-active mono">LOCK KEY</button>
+                  </div>
+                  <textarea id="clientLocalOfferOutput" rows="2" readonly placeholder="MY KEY..." class="mono field-textarea" style="font-size:10px;"></textarea>
+                  <textarea id="clientRemoteAnswerInput" rows="2" placeholder="PASTE HOST KEY..." class="mono field-textarea" style="font-size:10px;"></textarea>
+                </div>
+              </details>
             </div>
           </details>
 
-          <button type="button" id="btnCancelJoin" class="tactile-btn w-full rounded-2xl bg-[#222730] border border-zinc-700 text-zinc-300 font-mono text-xs font-extrabold py-3.5 tracking-widest">
-            BACK
-          </button>
+          <button type="button" id="btnCancelJoin" class="tactile-btn btn-sec mono" style="width:100%;font-size:12px;letter-spacing:0.16em;">BACK</button>
         </section>
 
-        <!-- =================================================================
-             MODE 3: ACTIVE TACTICAL INTERCOM (HOST & RIDERS — LIVE TX/PTT + QR)
-             ================================================================= -->
-        <section id="screenIntercom" class="hidden flex flex-col justify-between gap-3 h-full">
+        <!-- MODE 3: ACTIVE TACTICAL INTERCOM (HOST & RIDERS) -->
+        <section id="screenIntercom" class="bay hidden" style="height:100%;">
 
-          <!-- Host Share & QR Controls (Visible immediately for Host, toggleable anytime) -->
-          <div id="activeHostShareBar" class="hidden bg-[#111418] border border-[#262b33] rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-            <span class="font-mono text-[11px] text-zinc-400">CH <strong id="activeHostCodeText" class="text-amber-400">----</strong></span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="btnCopyJoinLink" class="font-mono text-[10px] font-bold text-emerald-400 hover:text-emerald-300 px-2.5 py-1 rounded bg-black border border-zinc-800 min-h-[28px]">
-                COPY LINK
-              </button>
-              <button type="button" id="btnToggleActiveQr" aria-expanded="true" aria-controls="activeQrDrawer" class="font-mono text-[10px] font-bold text-amber-400 hover:text-amber-300 px-2.5 py-1 rounded bg-black border border-zinc-800 min-h-[28px]">
-                HIDE QR
-              </button>
+          <!-- COLLAPSIBLE HOST QR & SHARE BAR (Collapsed by default to save space) -->
+          <div id="activeHostShareBar" class="card hidden" style="padding:8px 12px;flex-direction:row;align-items:center;justify-content:space-between;">
+            <span class="mono" style="font-size:11px;font-weight:800;color:var(--text-muted);">CH <strong id="activeHostCodeText" style="color:var(--accent-amber-text);">----</strong></span>
+            <div class="row-wrap">
+              <button type="button" id="btnCopyJoinLink" class="mini-btn mono" style="color:var(--accent-emerald-text);">COPY LINK</button>
+              <button type="button" id="btnToggleActiveQr" aria-expanded="false" aria-controls="activeQrDrawer" class="mini-btn mono" style="color:var(--accent-amber-text);">SHOW QR</button>
             </div>
           </div>
 
-          <!-- Expandable QR & Offline Pair Drawer for Host -->
-          <div id="activeQrDrawer" class="hidden bg-[#111418] border border-[#262b33] rounded-2xl p-3 flex flex-col items-center gap-2.5">
-            <div class="w-full flex items-center justify-between">
-              <span class="font-mono text-[10px] text-amber-400 font-bold animate-pulse">SCAN QR OR ENTER 4-DIGIT CODE</span>
-              <span class="font-mono text-[10px] text-zinc-500">JOIN ANYTIME</span>
+          <div id="activeQrDrawer" class="card hidden" style="align-items:center;">
+            <div class="row-between" style="width:100%;">
+              <span class="mono" style="font-size:10px;font-weight:800;color:var(--accent-amber-text);">SCAN QR OR ENTER 4-DIGIT CODE</span>
+              <span class="mono" style="font-size:10px;color:var(--text-dim);">JOIN ANYTIME</span>
             </div>
-            <div id="hostQrBox" class="bg-white p-2.5 rounded-xl shadow-inner flex items-center justify-center min-h-[136px] min-w-[136px]"></div>
+            <div id="hostQrBox" class="qr-box"></div>
 
-            <details id="offlineHostDetails" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-2.5">
-              <summary class="cursor-pointer font-mono text-[10px] font-bold tracking-wider text-zinc-400 hover:text-amber-400">
-                + OFFLINE DIRECT PAIR (NO INTERNET)
+            <!-- HOST OFFLINE QR PAIR -->
+            <details id="offlineHostDetails" style="width:100%;border-top:1px solid var(--border-card);padding-top:8px;">
+              <summary class="mono" style="cursor:pointer;font-size:10px;font-weight:800;color:var(--accent-amber-text);">
+                + OFFLINE QR PAIR (NO INTERNET)
               </summary>
-              <div class="flex flex-col gap-2 mt-2">
-                <label for="hostRemoteOfferInput" class="visually-hidden">Paste Rider Key</label>
-                <textarea id="hostRemoteOfferInput" rows="2" placeholder="PASTE RIDER KEY..." class="w-full rounded-lg bg-black border border-zinc-800 text-zinc-200 p-2 text-[10px] font-mono focus:outline-none focus:border-amber-500"></textarea>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="btnHostProcessManualOffer" class="rounded-lg bg-amber-500 text-black font-mono text-[10px] font-extrabold py-2">GEN KEY</button>
-                  <button type="button" id="btnCopyHostAnswer" class="rounded-lg bg-zinc-800 text-zinc-200 font-mono text-[10px] font-bold py-2">COPY KEY</button>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+                <button type="button" id="btnHostScanRiderQr" class="mini-btn mini-btn-amber mono" style="padding:9px;">1. SCAN RIDER QR</button>
+                <div id="hostScannerWrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+                  <video id="hostScannerVideo" class="scanner-video" autoplay playsinline muted></video>
+                  <button type="button" id="btnStopHostScan" class="mini-btn mono">STOP CAMERA</button>
                 </div>
-                <label for="hostLocalAnswerOutput" class="visually-hidden">Host Answer Key</label>
-                <textarea id="hostLocalAnswerOutput" rows="2" readonly placeholder="HOST ANSWER KEY..." class="w-full rounded-lg bg-black border border-zinc-800 text-emerald-400 p-2 text-[10px] font-mono select-all"></textarea>
+                <div id="hostAnswerQrWrap" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                  <div id="hostAnswerQrBox" class="qr-box"></div>
+                  <span class="mono" style="font-size:10px;color:var(--accent-emerald-text);">RIDER: SCAN THIS ANSWER QR</span>
+                </div>
+                <details>
+                  <summary class="mono" style="cursor:pointer;font-size:10px;color:var(--text-dim);">MANUAL KEY FALLBACK (NO CAMERA)</summary>
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                    <textarea id="hostRemoteOfferInput" rows="2" placeholder="PASTE RIDER KEY..." class="mono field-textarea" style="font-size:10px;"></textarea>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                      <button type="button" id="btnHostProcessManualOffer" class="mini-btn mini-btn-amber mono">GEN KEY</button>
+                      <button type="button" id="btnCopyHostAnswer" class="mini-btn mono">COPY KEY</button>
+                    </div>
+                    <textarea id="hostLocalAnswerOutput" rows="2" readonly placeholder="HOST KEY..." class="mono field-textarea" style="font-size:10px;"></textarea>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
 
-          <!-- Mode Selector Switch: CONTINUOUS vs PTT -->
-          <div class="grid grid-cols-2 gap-1.5 bg-[#0d1014] p-1.5 rounded-xl border border-[#262b33]" role="group" aria-label="Transmit Mode">
-            <button type="button" id="btnModeContinuous" aria-pressed="true" class="rounded-lg py-2 font-mono text-[11px] font-extrabold tracking-wider bg-emerald-500 text-black transition">
-              CONTINUOUS
-            </button>
-            <button type="button" id="btnModePtt" aria-pressed="false" class="rounded-lg py-2 font-mono text-[11px] font-extrabold tracking-wider text-zinc-400 hover:text-zinc-200 transition">
-              PTT HOLD
-            </button>
+          <!-- VOICE TARGET + AUDIO DSP & CHAT CONTROLS -->
+          <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+            <div id="voiceTargetWrap" class="hidden" style="flex:1;min-width:130px;">
+              <label for="voiceTargetSelect" class="visually-hidden">Voice Target</label>
+              <select id="voiceTargetSelect" class="mono field-select" style="padding:6px 10px;font-size:11px;">
+                <option value="ALL">VOICE: ALL (GROUP)</option>
+              </select>
+            </div>
+            <div class="row-wrap" style="margin-left:auto;">
+              <button type="button" id="btnToggleEchoGuard" aria-pressed="true" class="mini-btn mini-btn-active mono">ECHO GUARD: ON</button>
+              <button type="button" id="btnToggleRadioFx" aria-pressed="false" class="mini-btn mono">RADIO FX: OFF</button>
+              <button type="button" id="btnToggleChat" aria-expanded="false" aria-controls="chatDrawer" class="mini-btn mono">
+                CHAT <span id="chatUnreadBadge" class="hidden" style="background:#ef4444;color:#fff;padding:1px 5px;border-radius:99px;margin-left:3px;">0</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Oversized Tactile Transmit Switch -->
-          <button type="button" id="btnPrimaryTx" class="tactile-btn w-full flex-1 min-h-[118px] rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold flex flex-col items-center justify-center gap-1.5 transition">
-            <svg id="micIconLive" aria-hidden="true" class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
-            <svg id="micIconMuted" aria-hidden="true" class="w-9 h-9 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.531V19.94a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.506-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.395C2.806 8.757 3.63 8.25 4.51 8.25H6.75z"/></svg>
-            <span id="txMainLabel" class="font-mono text-base tracking-[0.15em]">TX OPEN</span>
-            <span id="txSubLabel" class="font-mono text-[10px] font-bold opacity-75 tracking-widest">TAP TO MUTE</span>
+          <!-- GROUP & INDIVIDUAL CHAT + QUICK CARDS DRAWER -->
+          <div id="chatDrawer" class="card hidden" style="padding:10px;gap:8px;">
+            <div class="row-between">
+              <span class="mono" style="font-size:10px;font-weight:800;color:var(--text-muted);">QUICK CARDS &amp; CHAT</span>
+              <label for="chatTargetSelect" class="visually-hidden">Chat Recipient</label>
+              <select id="chatTargetSelect" class="mono field-select" style="width:auto;padding:4px 8px;font-size:10px;">
+                <option value="ALL">TO: GROUP (ALL)</option>
+              </select>
+            </div>
+
+            <div class="quick-cards-grid" id="quickCardsGrid">
+              <button type="button" class="quick-card-btn mono" data-card="PULL OVER">PULL OVER</button>
+              <button type="button" class="quick-card-btn mono" data-card="FUEL LOW">FUEL LOW</button>
+              <button type="button" class="quick-card-btn mono" data-card="HAZARD AHEAD">HAZARD</button>
+              <button type="button" class="quick-card-btn mono" data-card="WAIT UP">WAIT UP</button>
+              <button type="button" class="quick-card-btn mono" data-card="SLOW DOWN">SLOW DOWN</button>
+              <button type="button" class="quick-card-btn mono" data-card="ALL GOOD">ALL GOOD</button>
+            </div>
+
+            <div id="chatMessages" class="chat-feed mono">
+              <div data-empty="1" style="font-size:10px;color:var(--text-dim);text-align:center;">NO MESSAGES YET</div>
+            </div>
+
+            <div style="display:flex;gap:6px;">
+              <label for="chatInput" class="visually-hidden">Type chat message</label>
+              <input id="chatInput" type="text" maxlength="160" placeholder="MESSAGE..." class="mono field-input" style="padding:8px 10px;" />
+              <button type="button" id="btnSendChat" class="tactile-btn btn-emerald mono" style="padding:0 14px;font-size:11px;">SEND</button>
+            </div>
+          </div>
+
+          <!-- MODE SELECTOR: CONTINUOUS vs PTT HOLD -->
+          <div class="mode-switch" role="group" aria-label="Transmit Mode">
+            <button type="button" id="btnModeContinuous" aria-pressed="true" class="mono mode-tab mode-tab-live">CONTINUOUS</button>
+            <button type="button" id="btnModePtt" aria-pressed="false" class="mono mode-tab">PTT HOLD</button>
+          </div>
+
+          <!-- OVERSIZED TACTILE TRANSMIT SWITCH -->
+          <button type="button" id="btnPrimaryTx" class="tactile-btn btn-emerald tx-primary">
+            <svg id="micIconLive" aria-hidden="true" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+            <svg id="micIconMuted" aria-hidden="true" class="hidden" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.531V19.94a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.506-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.395C2.806 8.757 3.63 8.25 4.51 8.25H6.75z"/></svg>
+            <span id="txMainLabel" class="mono" style="font-size:16px;letter-spacing:0.14em;">TX OPEN</span>
+            <span id="txSubLabel" class="mono" style="font-size:10px;opacity:0.8;letter-spacing:0.12em;">TAP TO MUTE</span>
           </button>
 
-          <!-- End Transmission / Drop Link -->
-          <button type="button" id="btnDisconnect" class="tactile-btn w-full rounded-2xl bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-extrabold py-3.5 tracking-[0.2em] transition">
-            DROP LINK
-          </button>
+          <!-- END TRANSMISSION / CLOSE CHANNEL -->
+          <button type="button" id="btnDisconnect" class="tactile-btn btn-red mono" style="width:100%;font-size:12px;letter-spacing:0.18em;">DROP LINK</button>
         </section>
 
       </div>
@@ -351,9 +1020,6 @@
       // =========================================================================
       // 1. NON-EXPIRING ICE & STATE CONFIGURATION
       // =========================================================================
-      // Public stateless STUN servers never expire; on local Wi-Fi / Hotspot, ICE
-      // automatically prioritizes direct LAN/Hotspot "host" candidates (~2-5ms)
-      // and falls back to STUN reflexive candidates if mDNS .local is blocked.
       const RTC_CONFIG_LOCAL_AND_STUN = {
         iceServers: [
           { urls: "stun:stun.l.google.com:19302" },
@@ -387,38 +1053,60 @@
         isMuted: false,
         forceMutedByHost: false,
         isPttPressed: false,
+        echoGuard: true,
+        radioFx: false,
+        voiceTarget: "ALL", // "ALL" or remotePeerId
+        rosterCollapsed: false,
+        didAutoCollapseRoster: false,
+        qrOpen: false,
+        chatOpen: false,
+        unreadChats: 0,
+        rawMicStream: null,
         localStream: null,
+        dspNodes: null,
+        localMeterSource: null,
         audioCtx: null,
         wakeLock: null,
+        lastLocalSpeechAt: 0,
         statsTimer: null,
         beaconTimer: null,
         keepaliveTimer: null,
         reconnectTimer: null,
         clientReconnectTimer: null,
+        lanWs: null,
+        lanWsTimer: null,
+        pendingLanJoin: null,
         msgSeq: 0,
         offlineSeq: 0,
         seenMsgIds: new Set(),
         discoveredRides: new Map(),
-        // peerId -> { peerId, callsign, role, pc, pendingIce, remoteDescSet, mutedByHost, selfMuted, connected, audioEl, iceRestartTimer, deadTimer, lastSeen }
+        // peerId -> { peerId, callsign, role, pc, dc, pendingIce, remoteDescSet, mutedByHost, selfMuted, connected, isManualOffline, audioEl, iceRestartTimer, lastSeen }
         peers: new Map(),
-        // Host-synced roster snapshot for consistent multi-rider display
         rosterSnapshot: [],
-        // Single unified RX analyser map: peerId -> { analyser, data, stream }
         rxAnalysers: new Map(),
         rxMeterRunning: false,
-        localMeterRunning: false,
-        // PeerJS cross-device signaling broker
         peerBroker: null,
-        dataConns: new Map(), // key -> PeerJS DataConnection
-        qrOpen: true
+        dataConns: new Map(),
+        activeCameraStream: null,
+        activeCameraLoop: null,
+        deferredInstallPrompt: null,
+        warnOverlayTimer: null,
+        pendingUpdateReload: false
       };
 
       const el = {
         chassisRoot: document.getElementById("chassisRoot"),
+        warnOverlay: document.getElementById("warnOverlay"),
         hwLed: document.getElementById("hwLed"),
         unitIdLabel: document.getElementById("unitIdLabel"),
-        sigBusBadge: document.getElementById("sigBusBadge"),
-        iceModeBadge: document.getElementById("iceModeBadge"),
+        btnToggleTheme: document.getElementById("btnToggleTheme"),
+        themeIcon: document.getElementById("themeIcon"),
+        themeLabel: document.getElementById("themeLabel"),
+        metaThemeColor: document.getElementById("metaThemeColor"),
+        pwaInstallBanner: document.getElementById("pwaInstallBanner"),
+        pwaBannerText: document.getElementById("pwaBannerText"),
+        btnPwaInstall: document.getElementById("btnPwaInstall"),
+        btnPwaDismiss: document.getElementById("btnPwaDismiss"),
         roleBadge: document.getElementById("roleBadge"),
         lcdMainCode: document.getElementById("lcdMainCode"),
         hostQrBox: document.getElementById("hostQrBox"),
@@ -434,6 +1122,8 @@
         screenIntercom: document.getElementById("screenIntercom"),
         rosterCard: document.getElementById("rosterCard"),
         rosterCountBadge: document.getElementById("rosterCountBadge"),
+        btnToggleRoster: document.getElementById("btnToggleRoster"),
+        rosterListWrap: document.getElementById("rosterListWrap"),
         connectedUsersList: document.getElementById("connectedUsersList"),
         callsignInput: document.getElementById("callsignInput"),
         micSelect: document.getElementById("micSelect"),
@@ -449,6 +1139,16 @@
         remoteMeter: document.getElementById("remoteMeter"),
         activeMicLabel: document.getElementById("activeMicLabel"),
         activeSpeakerLabel: document.getElementById("activeSpeakerLabel"),
+        voiceTargetWrap: document.getElementById("voiceTargetWrap"),
+        voiceTargetSelect: document.getElementById("voiceTargetSelect"),
+        btnToggleEchoGuard: document.getElementById("btnToggleEchoGuard"),
+        btnToggleRadioFx: document.getElementById("btnToggleRadioFx"),
+        btnToggleChat: document.getElementById("btnToggleChat"),
+        chatUnreadBadge: document.getElementById("chatUnreadBadge"),
+        chatDrawer: document.getElementById("chatDrawer"),
+        chatTargetSelect: document.getElementById("chatTargetSelect"),
+        chatMessages: document.getElementById("chatMessages"),
+        chatInput: document.getElementById("chatInput"),
         btnModeContinuous: document.getElementById("btnModeContinuous"),
         btnModePtt: document.getElementById("btnModePtt"),
         btnPrimaryTx: document.getElementById("btnPrimaryTx"),
@@ -458,12 +1158,98 @@
         micIconLive: document.getElementById("micIconLive"),
         micIconMuted: document.getElementById("micIconMuted"),
         remoteAudioBin: document.getElementById("remoteAudioBin"),
+        clientOfflineQrWrap: document.getElementById("clientOfflineQrWrap"),
+        clientOfflineQrBox: document.getElementById("clientOfflineQrBox"),
+        clientScannerWrap: document.getElementById("clientScannerWrap"),
+        clientScannerVideo: document.getElementById("clientScannerVideo"),
+        hostScannerWrap: document.getElementById("hostScannerWrap"),
+        hostScannerVideo: document.getElementById("hostScannerVideo"),
+        hostAnswerQrWrap: document.getElementById("hostAnswerQrWrap"),
+        hostAnswerQrBox: document.getElementById("hostAnswerQrBox"),
         hostRemoteOfferInput: document.getElementById("hostRemoteOfferInput"),
         hostLocalAnswerOutput: document.getElementById("hostLocalAnswerOutput"),
         clientLocalOfferOutput: document.getElementById("clientLocalOfferOutput"),
         clientRemoteAnswerInput: document.getElementById("clientRemoteAnswerInput")
       };
 
+      // =========================================================================
+      // 2. THEME TOGGLE (DAY LIGHT / NIGHT DARK) & PWA LIFECYCLE
+      // =========================================================================
+      function applyTheme(theme) {
+        const isLight = (theme === "light");
+        document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+        el.themeIcon.textContent = isLight ? "☾" : "☀";
+        el.themeLabel.textContent = isLight ? "NIGHT" : "DAY";
+        if (el.metaThemeColor) {
+          el.metaThemeColor.setAttribute("content", isLight ? "#f8fafc" : "#16191e");
+        }
+        try { localStorage.setItem("biketalk_theme", isLight ? "light" : "dark"); } catch (_) {}
+      }
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem("biketalk_theme") || "dark"; } catch (_) { return "dark"; }
+      })();
+      applyTheme(savedTheme);
+
+      el.btnToggleTheme.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "light" ? "dark" : "light");
+      });
+
+      // PWA Install Prompt Banner
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        if (!isStandalone) {
+          el.pwaBannerText.textContent = "INSTALL APP FOR OFFLINE RIDES";
+          el.btnPwaInstall.classList.remove("hidden");
+          el.pwaInstallBanner.classList.remove("hidden");
+        }
+      });
+
+      if (isIos && !isStandalone) {
+        el.pwaBannerText.textContent = "TAP SHARE > ADD TO HOME SCREEN (OFFLINE PWA)";
+        el.btnPwaInstall.classList.add("hidden");
+        el.pwaInstallBanner.classList.remove("hidden");
+      }
+
+      el.btnPwaInstall.addEventListener("click", async () => {
+        if (!state.deferredInstallPrompt) return;
+        state.deferredInstallPrompt.prompt();
+        await state.deferredInstallPrompt.userChoice;
+        state.deferredInstallPrompt = null;
+        el.pwaInstallBanner.classList.add("hidden");
+      });
+
+      el.btnPwaDismiss.addEventListener("click", () => {
+        el.pwaInstallBanner.classList.add("hidden");
+      });
+
+      // Service Worker Registration & Auto-Load New Code When Online
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
+
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (refreshing) return;
+          if (state.role === "NONE") {
+            refreshing = true;
+            window.location.reload();
+          } else {
+            state.pendingUpdateReload = true;
+            showBanner("NEW UPDATE CACHED — RELOAD AFTER RIDE", false);
+          }
+        });
+      }
+
+      // =========================================================================
+      // 3. CALLSIGN, BANNERS, SCREENS & COLLAPSIBLE PANELS
+      // =========================================================================
       el.callsignInput.value = defaultTag;
       el.unitIdLabel.textContent = defaultTag;
 
@@ -478,9 +1264,7 @@
 
       function showBanner(message, isError = true) {
         el.bannerMessage.textContent = message.toUpperCase();
-        el.bannerBox.className = isError
-          ? "rounded-xl px-3.5 py-2.5 border font-mono text-xs flex items-center justify-between gap-2 bg-red-950/95 border-red-700 text-red-200"
-          : "rounded-xl px-3.5 py-2.5 border font-mono text-xs flex items-center justify-between gap-2 bg-emerald-950/95 border-emerald-700 text-emerald-200";
+        el.bannerBox.className = isError ? "banner banner-err" : "banner banner-ok";
       }
 
       function hideBanner() {
@@ -505,6 +1289,31 @@
         el.btnToggleActiveQr.textContent = state.qrOpen ? "HIDE QR" : "SHOW QR";
         el.btnToggleActiveQr.setAttribute("aria-expanded", String(state.qrOpen));
       }
+
+      function setRosterCollapsed(collapsed) {
+        state.rosterCollapsed = Boolean(collapsed);
+        el.rosterListWrap.classList.toggle("hidden", state.rosterCollapsed);
+        el.btnToggleRoster.textContent = state.rosterCollapsed ? "SHOW" : "HIDE";
+        el.btnToggleRoster.setAttribute("aria-expanded", String(!state.rosterCollapsed));
+      }
+
+      el.btnToggleRoster.addEventListener("click", () => {
+        setRosterCollapsed(!state.rosterCollapsed);
+      });
+
+      function setChatOpen(open) {
+        state.chatOpen = Boolean(open);
+        el.chatDrawer.classList.toggle("hidden", !state.chatOpen);
+        el.btnToggleChat.setAttribute("aria-expanded", String(state.chatOpen));
+        el.btnToggleChat.classList.toggle("mini-btn-active", state.chatOpen);
+        if (state.chatOpen) {
+          state.unreadChats = 0;
+          el.chatUnreadBadge.classList.add("hidden");
+          el.chatUnreadBadge.textContent = "0";
+        }
+      }
+
+      el.btnToggleChat.addEventListener("click", () => setChatOpen(!state.chatOpen));
 
       async function copyStringSafely(text, label) {
         if (!text) {
@@ -535,15 +1344,13 @@
       }
 
       // =========================================================================
-      // 2. WAKE LOCK, AUDIO UNLOCK & TACTICAL ROGER BEEP GENERATOR
+      // 4. WAKE LOCK, AUDIO UNLOCK, WARNING OVERLAY & RADIO BEEP/SQUELCH
       // =========================================================================
       async function requestWakeLock() {
         try {
           if ("wakeLock" in navigator && !state.wakeLock && state.role !== "NONE") {
             state.wakeLock = await navigator.wakeLock.request("screen");
-            state.wakeLock.addEventListener("release", () => {
-              state.wakeLock = null;
-            });
+            state.wakeLock.addEventListener("release", () => { state.wakeLock = null; });
           }
         } catch (_) {}
       }
@@ -555,24 +1362,12 @@
         }
       }
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && state.role !== "NONE") {
-          requestWakeLock();
-          ensureAudioContextUnlocked();
-          if (state.peerBroker && state.peerBroker.disconnected && !state.peerBroker.destroyed) {
-            try { state.peerBroker.reconnect(); } catch (_) {}
-          }
-        }
-      });
-
       function ensureAudioContextUnlocked() {
         try {
           if (!state.audioCtx) {
             state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           }
-          if (state.audioCtx.state === "suspended") {
-            state.audioCtx.resume();
-          }
+          if (state.audioCtx.state === "suspended") state.audioCtx.resume();
         } catch (_) {}
       }
 
@@ -593,6 +1388,37 @@
         } catch (_) {}
       }
 
+      function playSquelchTail() {
+        try {
+          ensureAudioContextUnlocked();
+          if (!state.audioCtx) return;
+          const ctx = state.audioCtx;
+          const len = Math.floor(ctx.sampleRate * 0.09);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+
+          const bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.value = 1800;
+          bp.Q.value = 1.4;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.09);
+
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(ctx.destination);
+          src.start();
+          setTimeout(() => playRadioBeep(1150, 0.055), 75);
+        } catch (_) {}
+      }
+
       function playWarningSiren() {
         playRadioBeep(880, 0.12);
         setTimeout(() => playRadioBeep(1320, 0.14), 140);
@@ -600,10 +1426,32 @@
         el.chassisRoot.classList.remove("warn-flash");
         void el.chassisRoot.offsetWidth;
         el.chassisRoot.classList.add("warn-flash");
+
+        el.warnOverlay.classList.remove("hidden");
+        if (state.warnOverlayTimer) clearTimeout(state.warnOverlayTimer);
+        state.warnOverlayTimer = setTimeout(() => {
+          el.warnOverlay.classList.add("hidden");
+        }, 3200);
       }
 
+      el.warnOverlay.addEventListener("click", () => {
+        el.warnOverlay.classList.add("hidden");
+        if (state.warnOverlayTimer) clearTimeout(state.warnOverlayTimer);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && state.role !== "NONE") {
+          requestWakeLock();
+          ensureAudioContextUnlocked();
+          if (state.peerBroker && state.peerBroker.disconnected && !state.peerBroker.destroyed) {
+            try { state.peerBroker.reconnect(); } catch (_) {}
+          }
+          connectLocalLanWebSocket();
+        }
+      });
+
       // =========================================================================
-      // 3. QR CODE & JOIN LINK GENERATOR
+      // 5. QR CODE GENERATOR & CAMERA QR SCANNER (OFFLINE ZERO-COPY PAIR)
       // =========================================================================
       function buildJoinUrl(code) {
         const joinUrl = new URL(window.location.href);
@@ -611,27 +1459,103 @@
         return joinUrl.toString();
       }
 
-      function renderQrInto(container, code) {
+      function renderQrInto(container, text, size = 148, lowEC = false) {
         container.innerHTML = "";
-        const urlStr = buildJoinUrl(code);
-
         if (typeof QRCode !== "undefined") {
-          new QRCode(container, {
-            text: urlStr,
-            width: 136,
-            height: 136,
-            colorDark: "#090b0e",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.M
+          try {
+            new QRCode(container, {
+              text,
+              width: size,
+              height: size,
+              colorDark: "#090b0e",
+              colorLight: "#ffffff",
+              correctLevel: lowEC ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
+            });
+            return true;
+          } catch (_) {}
+        }
+        const fallback = document.createElement("div");
+        fallback.className = "mono";
+        fallback.style.cssText = "color:#090b0e;font-weight:800;font-size:12px;padding:12px;text-align:center;";
+        fallback.textContent = "USE MANUAL KEY";
+        container.appendChild(fallback);
+        return false;
+      }
+
+      function stopCameraScanner() {
+        if (state.activeCameraLoop) {
+          cancelAnimationFrame(state.activeCameraLoop);
+          state.activeCameraLoop = null;
+        }
+        if (state.activeCameraStream) {
+          state.activeCameraStream.getTracks().forEach(t => t.stop());
+          state.activeCameraStream = null;
+        }
+        el.clientScannerWrap.classList.add("hidden");
+        el.hostScannerWrap.classList.add("hidden");
+      }
+
+      async function startCameraQrScan(videoEl, wrapEl, onDecoded) {
+        stopCameraScanner();
+        if (!navigator.mediaDevices?.getUserMedia) {
+          showBanner("CAMERA NEEDS HTTPS — USE KEY FALLBACK", true);
+          return;
+        }
+        try {
+          const camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
           });
-        } else {
-          container.innerHTML = `<div class="font-mono text-black font-extrabold text-2xl p-4 tracking-widest">CH-${code}</div>`;
+          state.activeCameraStream = camStream;
+          videoEl.srcObject = camStream;
+          wrapEl.classList.remove("hidden");
+          await videoEl.play();
+
+          const detector = ("BarcodeDetector" in window)
+            ? new BarcodeDetector({ formats: ["qr_code"] })
+            : null;
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+          const scanFrame = async () => {
+            if (!state.activeCameraStream) return;
+            if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+              try {
+                if (detector) {
+                  const codes = await detector.detect(videoEl);
+                  if (codes && codes.length > 0 && codes[0].rawValue) {
+                    stopCameraScanner();
+                    onDecoded(codes[0].rawValue);
+                    return;
+                  }
+                } else if (typeof jsQR !== "undefined") {
+                  canvas.width = videoEl.videoWidth;
+                  canvas.height = videoEl.videoHeight;
+                  ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                  const code = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+                  if (code && code.data) {
+                    stopCameraScanner();
+                    onDecoded(code.data);
+                    return;
+                  }
+                }
+              } catch (_) {}
+            }
+            state.activeCameraLoop = requestAnimationFrame(scanFrame);
+          };
+          state.activeCameraLoop = requestAnimationFrame(scanFrame);
+        } catch (err) {
+          stopCameraScanner();
+          showBanner("CAMERA DENIED — USE KEY FALLBACK", true);
         }
       }
 
       // =========================================================================
-      // 4. PERSISTENT HYBRID SIGNALING LAYER
-      //    (Auto-reconnecting PeerJS Broker + Host Relay + Same-Device Bus)
+      // 6. HYBRID OFFLINE + ONLINE SIGNALING BUS
+      //    1) Local LAN WebSocket (when served from server.js — zero internet)
+      //    2) BroadcastChannel + localStorage (same-device local tabs)
+      //    3) PeerJS Broker (when hotspot/Wi-Fi has internet)
       // =========================================================================
       const CHANNEL_NAME = "biketalk_local_lan_bus_v3";
       const bc = ("BroadcastChannel" in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -640,39 +1564,59 @@
         return `biketalk-v3-host-${code}`;
       }
 
-      function setBusBadge(text, tone = "neutral") {
-        el.sigBusBadge.textContent = text;
-        if (tone === "ok") {
-          el.sigBusBadge.className = "font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-emerald-400 border border-emerald-900";
-        } else if (tone === "warn") {
-          el.sigBusBadge.className = "font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-amber-400 border border-amber-900";
-        } else {
-          el.sigBusBadge.className = "font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black/60 text-zinc-400 border border-zinc-800";
-        }
+      function isPrivateLanHost(hostname) {
+        if (!hostname) return false;
+        if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".local")) return true;
+        if (/^10\./.test(hostname) || /^192\.168\./.test(hostname)) return true;
+        if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)) return true;
+        return false;
+      }
+
+      function connectLocalLanWebSocket() {
+        if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return;
+        if (!isPrivateLanHost(window.location.hostname)) return;
+        if (state.lanWs && (state.lanWs.readyState === WebSocket.OPEN || state.lanWs.readyState === WebSocket.CONNECTING)) return;
+
+        try {
+          const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+          const ws = new WebSocket(`${wsProto}//${window.location.host}`);
+          state.lanWs = ws;
+
+          ws.onopen = () => {
+            if (state.lanWs !== ws) return;
+            if (state.role === "HOST" && state.rideCode) {
+              sendSignal({ type: "HOST_BEACON", rideCode: state.rideCode });
+            } else if (state.role === "CLIENT" && state.pendingLanJoin && state.peers.size === 0) {
+              sendSignal(state.pendingLanJoin);
+            }
+          };
+
+          ws.onmessage = (ev) => {
+            try {
+              handleIncomingSignal(JSON.parse(ev.data));
+            } catch (_) {}
+          };
+
+          ws.onclose = () => {
+            if (state.lanWs === ws) state.lanWs = null;
+          };
+
+          ws.onerror = () => {
+            try { ws.close(); } catch (_) {}
+          };
+        } catch (_) {}
       }
 
       function destroyPeerBroker() {
-        if (state.reconnectTimer) {
-          clearTimeout(state.reconnectTimer);
-          state.reconnectTimer = null;
-        }
-        if (state.clientReconnectTimer) {
-          clearTimeout(state.clientReconnectTimer);
-          state.clientReconnectTimer = null;
-        }
-        if (state.keepaliveTimer) {
-          clearInterval(state.keepaliveTimer);
-          state.keepaliveTimer = null;
-        }
-        state.dataConns.forEach(conn => {
-          try { conn.close(); } catch (_) {}
-        });
+        if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+        if (state.clientReconnectTimer) { clearTimeout(state.clientReconnectTimer); state.clientReconnectTimer = null; }
+        if (state.keepaliveTimer) { clearInterval(state.keepaliveTimer); state.keepaliveTimer = null; }
+        state.dataConns.forEach(conn => { try { conn.close(); } catch (_) {} });
         state.dataConns.clear();
         if (state.peerBroker) {
           try { state.peerBroker.destroy(); } catch (_) {}
           state.peerBroker = null;
         }
-        setBusBadge("BUS: LOCAL", "neutral");
       }
 
       function startSignalingKeepalive() {
@@ -680,34 +1624,28 @@
         state.keepaliveTimer = setInterval(() => {
           if (state.role === "NONE") return;
 
-          // Keep PeerJS signaling WebSocket alive if it ever dropped
           if (state.peerBroker && state.peerBroker.disconnected && !state.peerBroker.destroyed) {
             try { state.peerBroker.reconnect(); } catch (_) {}
           }
+          if (!state.lanWs) connectLocalLanWebSocket();
 
-          // Ping connected DataConnections & check stale unreachable peers
           const now = Date.now();
-          state.dataConns.forEach((conn, key) => {
+          state.dataConns.forEach((conn) => {
             if (conn && conn.open) {
               try {
-                conn.send({
-                  type: "SIG_PING",
-                  from: state.peerId,
-                  rideCode: state.rideCode,
-                  ts: now
-                });
+                conn.send({ type: "SIG_PING", from: state.peerId, rideCode: state.rideCode, ts: now });
               } catch (_) {}
             }
           });
 
-          // Host: evict peers whose WebRTC AND signaling DataChannel are both dead for >12s
           if (state.role === "HOST") {
             let evicted = false;
             state.peers.forEach((peer, peerId) => {
               if (peer.isManualOffline) return;
               const ice = peer.pc.iceConnectionState;
               const conn = state.dataConns.get(peerId);
-              const sigOpen = Boolean(conn && conn.open);
+              const dcOpen = Boolean(peer.dc && peer.dc.readyState === "open");
+              const sigOpen = Boolean((conn && conn.open) || (state.lanWs && state.lanWs.readyState === WebSocket.OPEN) || dcOpen);
               if ((ice === "failed" || ice === "closed" || (!peer.connected && !sigOpen)) && (now - peer.lastSeen > 12000)) {
                 removePeerSession(peerId);
                 evicted = true;
@@ -721,13 +1659,9 @@
       function initHostPeerBroker(rideCode, attempt = 0) {
         destroyPeerBroker();
         startSignalingKeepalive();
+        connectLocalLanWebSocket();
 
-        if (typeof Peer === "undefined") {
-          setBusBadge("BUS: OFFLINE/LOCAL", "warn");
-          return;
-        }
-
-        setBusBadge("BUS: CONNECTING", "warn");
+        if (typeof Peer === "undefined" || !navigator.onLine) return;
 
         try {
           const broker = new Peer(hostBrokerIdForCode(rideCode), {
@@ -736,88 +1670,96 @@
           });
           state.peerBroker = broker;
 
-          broker.on("open", () => {
-            setBusBadge("BUS: HOTSPOT+LAN", "ok");
-          });
-
           broker.on("connection", (conn) => {
             let mappedPeerId = conn.peer;
             state.dataConns.set(conn.peer, conn);
 
-            conn.on("open", () => {
-              state.dataConns.set(mappedPeerId, conn);
-            });
-
+            conn.on("open", () => { state.dataConns.set(mappedPeerId, conn); });
             conn.on("data", (data) => {
               if (data && data.from) {
                 mappedPeerId = data.from;
                 state.dataConns.set(data.from, conn);
-                const session = state.peers.get(data.from);
-                if (session) session.lastSeen = Date.now();
+                const s = state.peers.get(data.from);
+                if (s) s.lastSeen = Date.now();
               }
               handleIncomingSignal(data);
             });
-
-            const handleConnGone = () => {
-              if (state.dataConns.get(mappedPeerId) === conn) {
-                state.dataConns.delete(mappedPeerId);
-              }
-              if (state.dataConns.get(conn.peer) === conn) {
-                state.dataConns.delete(conn.peer);
-              }
+            const gone = () => {
+              if (state.dataConns.get(mappedPeerId) === conn) state.dataConns.delete(mappedPeerId);
+              if (state.dataConns.get(conn.peer) === conn) state.dataConns.delete(conn.peer);
             };
-            conn.on("close", handleConnGone);
-            conn.on("error", handleConnGone);
+            conn.on("close", gone);
+            conn.on("error", gone);
           });
 
           broker.on("disconnected", () => {
             if (state.role !== "HOST" || state.peerBroker !== broker) return;
-            setBusBadge("BUS: RECONNECTING", "warn");
             if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
             state.reconnectTimer = setTimeout(() => {
-              if (state.role === "HOST" && state.peerBroker === broker && !broker.destroyed) {
+              if (state.role === "HOST" && state.peerBroker === broker && !broker.destroyed && navigator.onLine) {
                 try { broker.reconnect(); } catch (_) {}
               }
-            }, 1500);
+            }, 2000);
           });
 
           broker.on("error", (err) => {
             if (state.role !== "HOST") return;
             if (err && err.type === "unavailable-id" && state.peers.size === 0 && attempt < 4) {
-              // Collision on public broker ID -> automatically pick a fresh 4-digit code
               const newCode = String(Math.floor(1000 + Math.random() * 9000));
               state.rideCode = newCode;
               el.lcdMainCode.textContent = newCode;
               el.activeHostCodeText.textContent = newCode;
-              renderQrInto(el.hostQrBox, newCode);
+              renderQrInto(el.hostQrBox, buildJoinUrl(newCode), 136);
               initHostPeerBroker(newCode, attempt + 1);
-              return;
             }
-            setBusBadge("BUS: OFFLINE/LOCAL", "warn");
           });
-        } catch (_) {
-          setBusBadge("BUS: OFFLINE/LOCAL", "warn");
-        }
+        } catch (_) {}
       }
 
-      function connectClientToHostBroker(rideCode, timeoutMs = 8000) {
+      function waitForLanWsReady(timeoutMs = 600) {
         return new Promise((resolve) => {
+          const ws = state.lanWs;
+          if (!ws) return resolve(false);
+          if (ws.readyState === WebSocket.OPEN) return resolve(true);
+          if (ws.readyState !== WebSocket.CONNECTING) return resolve(false);
+
+          let done = false;
+          const finish = (ok) => {
+            if (done) return;
+            done = true;
+            ws.removeEventListener("open", onOpen);
+            ws.removeEventListener("close", onFail);
+            ws.removeEventListener("error", onFail);
+            resolve(ok);
+          };
+          const onOpen = () => finish(true);
+          const onFail = () => finish(false);
+          ws.addEventListener("open", onOpen);
+          ws.addEventListener("close", onFail);
+          ws.addEventListener("error", onFail);
+          setTimeout(() => finish(ws.readyState === WebSocket.OPEN), timeoutMs);
+        });
+      }
+
+      function connectClientToHostBroker(rideCode, timeoutMs = 6000) {
+        return new Promise(async (resolve) => {
           destroyPeerBroker();
           startSignalingKeepalive();
+          connectLocalLanWebSocket();
 
-          if (typeof Peer === "undefined") {
-            setBusBadge("BUS: OFFLINE/LOCAL", "warn");
-            return resolve(false);
-          }
-
-          setBusBadge("BUS: CONNECTING", "warn");
+          const lanReady = await waitForLanWsReady(600);
           let settled = false;
           const finish = (ok) => {
-            if (!settled) {
-              settled = true;
-              resolve(ok);
-            }
+            if (!settled) { settled = true; resolve(ok); }
           };
+
+          if (lanReady) {
+            finish(true);
+          }
+
+          if (typeof Peer === "undefined" || !navigator.onLine) {
+            return finish(lanReady);
+          }
 
           try {
             const broker = new Peer(state.peerId, {
@@ -825,28 +1767,33 @@
               config: RTC_CONFIG_LOCAL_AND_STUN
             });
             state.peerBroker = broker;
-
             const hostBrokerId = hostBrokerIdForCode(rideCode);
 
             const attachHostConn = () => {
-              if (state.role !== "CLIENT" || broker.destroyed) return finish(false);
+              if (state.role !== "CLIENT" || broker.destroyed) return finish(lanReady);
               const conn = broker.connect(hostBrokerId, { reliable: true });
 
               conn.on("open", () => {
                 state.dataConns.set(hostBrokerId, conn);
                 if (state.hostLogicalId) state.dataConns.set(state.hostLogicalId, conn);
-                setBusBadge("BUS: HOTSPOT+LAN", "ok");
+                if (state.role === "CLIENT" && state.rideCode === rideCode && state.peers.size === 0) {
+                  sendSignal({
+                    type: "JOIN_REQUEST",
+                    to: state.hostLogicalId || hostBrokerId,
+                    rideCode
+                  });
+                }
                 finish(true);
               });
 
               conn.on("data", (data) => {
-                if (data && data.from && (data.type === "OFFER" || data.type === "ROSTER_SYNC")) {
+                if (data && data.from) {
                   if (!state.hostLogicalId && data.type === "OFFER" && data.from !== state.peerId) {
                     state.hostLogicalId = data.from;
                     state.dataConns.set(data.from, conn);
                   }
-                  const peer = state.peers.get(data.from);
-                  if (peer) peer.lastSeen = Date.now();
+                  const p = state.peers.get(data.from);
+                  if (p) p.lastSeen = Date.now();
                 }
                 handleIncomingSignal(data);
               });
@@ -854,10 +1801,9 @@
               conn.on("close", () => {
                 state.dataConns.delete(hostBrokerId);
                 if (state.role === "CLIENT" && state.rideCode === rideCode) {
-                  setBusBadge("BUS: RECONNECTING", "warn");
                   if (state.clientReconnectTimer) clearTimeout(state.clientReconnectTimer);
                   state.clientReconnectTimer = setTimeout(() => {
-                    if (state.role === "CLIENT" && state.rideCode === rideCode && !broker.destroyed) {
+                    if (state.role === "CLIENT" && state.rideCode === rideCode && !broker.destroyed && navigator.onLine) {
                       if (broker.disconnected) {
                         try { broker.reconnect(); } catch (_) {}
                       } else {
@@ -868,61 +1814,68 @@
                 }
               });
 
-              conn.on("error", () => finish(false));
+              conn.on("error", () => finish(lanReady));
             };
 
             broker.on("open", attachHostConn);
-
             broker.on("disconnected", () => {
               if (state.role !== "CLIENT" || state.peerBroker !== broker) return;
-              setBusBadge("BUS: RECONNECTING", "warn");
               if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
               state.reconnectTimer = setTimeout(() => {
-                if (state.role === "CLIENT" && state.peerBroker === broker && !broker.destroyed) {
+                if (state.role === "CLIENT" && state.peerBroker === broker && !broker.destroyed && navigator.onLine) {
                   try { broker.reconnect(); } catch (_) {}
                 }
-              }, 1500);
+              }, 2000);
             });
-
-            broker.on("error", (err) => {
-              if (err && err.type === "peer-unavailable") {
-                setBusBadge("BUS: NO CLOUD HOST", "warn");
-              } else {
-                setBusBadge("BUS: OFFLINE/LOCAL", "warn");
-              }
-              finish(false);
-            });
-
-            setTimeout(() => finish(false), timeoutMs);
+            broker.on("error", () => finish(lanReady));
+            setTimeout(() => finish(lanReady), timeoutMs);
           } catch (_) {
-            setBusBadge("BUS: OFFLINE/LOCAL", "warn");
-            finish(false);
+            finish(lanReady);
           }
         });
       }
 
-      function sendSignal(packet, rawEnvelope = null) {
-        const envelope = rawEnvelope || {
+      function sendSignal(packet) {
+        const envelope = {
           ...packet,
           from: state.peerId,
           callsign: getCleanCallsign(),
-          msgId: `${state.peerId}-${++state.msgSeq}`,
-          ts: Date.now()
+          msgId: packet.msgId || `${state.peerId}-${++state.msgSeq}`,
+          ts: packet.ts || Date.now()
         };
 
-        // 1. Send over PeerJS DataConnection
+        // 0. Direct WebRTC DataChannel (works 100% offline for QR-paired riders)
+        let sentDirectDc = false;
+        if (envelope.to && state.peers.has(envelope.to)) {
+          const targetPeer = state.peers.get(envelope.to);
+          if (targetPeer.dc && targetPeer.dc.readyState === "open") {
+            try { targetPeer.dc.send(JSON.stringify(envelope)); sentDirectDc = true; } catch (_) {}
+          }
+        }
+        if (!sentDirectDc && state.role === "CLIENT") {
+          const hostPeer = state.peers.get(state.hostLogicalId) || state.peers.get("OFFLINE-HOST");
+          if (hostPeer && hostPeer.dc && hostPeer.dc.readyState === "open") {
+            try { hostPeer.dc.send(JSON.stringify(envelope)); } catch (_) {}
+          }
+        }
+
+        // 1. Local LAN WebSocket (offline Wi-Fi/Hotspot server.js)
+        if (state.lanWs && state.lanWs.readyState === WebSocket.OPEN) {
+          try { state.lanWs.send(JSON.stringify(envelope)); } catch (_) {}
+        }
+
+        // 2. PeerJS DataConnection
         if (envelope.to && state.dataConns.has(envelope.to)) {
           const directConn = state.dataConns.get(envelope.to);
           if (directConn && directConn.open) {
             try { directConn.send(envelope); } catch (_) {}
           }
         } else if (state.role === "CLIENT") {
-          // Clients forward to Host connection so Host can relay to other riders
           const hostConn = state.dataConns.get(hostBrokerIdForCode(state.rideCode)) || state.dataConns.values().next().value;
           if (hostConn && hostConn.open) {
             try { hostConn.send(envelope); } catch (_) {}
           }
-        } else {
+        } else if (!envelope.to || envelope.to === "ALL") {
           state.dataConns.forEach(conn => {
             if (conn && conn.open) {
               try { conn.send(envelope); } catch (_) {}
@@ -930,13 +1883,11 @@
           });
         }
 
-        // 2. Also send over Same-Origin BroadcastChannel + localStorage for local multi-tab
+        // 3. Same-device BroadcastChannel + localStorage
         if (bc) {
           try { bc.postMessage(envelope); } catch (_) {}
         }
-        try {
-          localStorage.setItem(CHANNEL_NAME, JSON.stringify(envelope));
-        } catch (_) {}
+        try { localStorage.setItem(CHANNEL_NAME, JSON.stringify(envelope)); } catch (_) {}
       }
 
       if (bc) bc.onmessage = (ev) => handleIncomingSignal(ev.data);
@@ -947,13 +1898,11 @@
       });
 
       window.addEventListener("online", () => {
-        if (state.role !== "NONE" && state.peerBroker && state.peerBroker.disconnected && !state.peerBroker.destroyed) {
-          try { state.peerBroker.reconnect(); } catch (_) {}
-        }
+        if (state.role === "HOST") initHostPeerBroker(state.rideCode);
       });
 
       // =========================================================================
-      // 5. AUDIO HARDWARE ENUMERATION & EARBUD OUTPUT ROUTING
+      // 7. AUDIO HARDWARE, ECHO GUARD & RADIO DSP EFFECTS
       // =========================================================================
       async function refreshAudioDevices(requestPermissionFirst = false) {
         try {
@@ -1022,17 +1971,88 @@
         });
       });
 
+      function buildOutgoingStream() {
+        cleanupDspNodes();
+        if (!state.rawMicStream) return null;
+
+        if (!state.radioFx) {
+          state.localStream = state.rawMicStream;
+          return state.localStream;
+        }
+
+        try {
+          ensureAudioContextUnlocked();
+          const ctx = state.audioCtx;
+          const src = ctx.createMediaStreamSource(state.rawMicStream);
+
+          const hp = ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.value = 350;
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 2800;
+
+          const shaper = ctx.createWaveShaper();
+          const curve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const x = (i * 2) / 256 - 1;
+            curve[i] = ((3 + 12) * x * 20 * (Math.PI / 180)) / (Math.PI + 12 * Math.abs(x));
+          }
+          shaper.curve = curve;
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -24;
+          comp.ratio.value = 8;
+
+          const dest = ctx.createMediaStreamDestination();
+          src.connect(hp);
+          hp.connect(lp);
+          lp.connect(shaper);
+          shaper.connect(comp);
+          comp.connect(dest);
+
+          state.dspNodes = { src, hp, lp, shaper, comp, dest };
+          state.localStream = dest.stream;
+          return state.localStream;
+        } catch (_) {
+          state.localStream = state.rawMicStream;
+          return state.localStream;
+        }
+      }
+
+      function cleanupDspNodes() {
+        if (state.dspNodes) {
+          try { state.dspNodes.src.disconnect(); } catch (_) {}
+          state.dspNodes = null;
+        }
+      }
+
+      function syncOutgoingTrackToPeers() {
+        const stream = buildOutgoingStream();
+        const activeTrack = stream ? stream.getAudioTracks()[0] : null;
+        const transmitting = isLocallyTransmitting();
+
+        if (state.rawMicStream) {
+          state.rawMicStream.getAudioTracks().forEach(t => { t.enabled = transmitting; });
+        }
+        if (state.localStream) {
+          state.localStream.getAudioTracks().forEach(t => { t.enabled = transmitting; });
+        }
+
+        state.peers.forEach((peer, peerId) => {
+          const sender = peer.pc.getSenders().find(s => !s.track || s.track.kind === "audio");
+          if (!sender) return;
+          const allowedForTarget = (state.voiceTarget === "ALL" || state.voiceTarget === peerId);
+          sender.replaceTrack(allowedForTarget && activeTrack ? activeTrack : null).catch(() => {});
+        });
+      }
+
       el.micSelect.addEventListener("change", async () => {
-        if (state.role !== "NONE" && state.localStream) {
+        if (state.role !== "NONE" && state.rawMicStream) {
           try {
             await captureLocalMicrophone();
-            const newTrack = state.localStream.getAudioTracks()[0];
-            if (newTrack) {
-              state.peers.forEach(peer => {
-                const sender = peer.pc.getSenders().find(s => s.track && s.track.kind === "audio");
-                if (sender) sender.replaceTrack(newTrack).catch(() => {});
-              });
-            }
+            syncOutgoingTrackToPeers();
           } catch (_) {
             showBanner("MIC SWITCH FAILED", true);
           }
@@ -1042,7 +2062,7 @@
       navigator.mediaDevices?.addEventListener?.("devicechange", () => refreshAudioDevices(false));
 
       // =========================================================================
-      // 6. WEBRTC AUDIO CAPTURE & MULTI-PEER MESH ENGINE
+      // 8. WEBRTC AUDIO CAPTURE, ECHO GUARD & MULTI-PEER MESH ENGINE
       // =========================================================================
       function tuneSdpForOpusVoice(sdp) {
         const lines = sdp.split("\r\n");
@@ -1076,6 +2096,34 @@
         return lines.join("\r\n");
       }
 
+      // Strips non-Opus codecs so offline QR codes stay compact and fast to scan
+      function compactSdpForQr(sdp) {
+        const lines = sdp.split("\r\n");
+        let opusPt = null;
+        for (const l of lines) {
+          if (l.startsWith("a=rtpmap:") && l.toLowerCase().includes("opus/48000")) {
+            opusPt = l.slice(9).split(" ")[0];
+            break;
+          }
+        }
+        if (!opusPt) return sdp;
+
+        const out = [];
+        for (const l of lines) {
+          if (l.startsWith("m=audio ")) {
+            const p = l.split(" ");
+            out.push([p[0], p[1], p[2], opusPt].join(" "));
+            continue;
+          }
+          if (l.startsWith("a=rtpmap:") || l.startsWith("a=fmtp:") || l.startsWith("a=rtcp-fb:")) {
+            const pt = l.split(":")[1].split(" ")[0];
+            if (pt !== opusPt) continue;
+          }
+          out.push(l);
+        }
+        return out.join("\r\n");
+      }
+
       function isLocallyTransmitting() {
         const localAllowed = state.txMode === "CONTINUOUS"
           ? !state.isMuted
@@ -1083,14 +2131,32 @@
         return localAllowed && !state.forceMutedByHost;
       }
 
+      function applyRemoteEchoDucking(isLocalSpeakingNow) {
+        const duckVol = !state.echoGuard
+          ? 1.0
+          : (state.txMode === "PTT" && state.isPttPressed)
+            ? 0.12
+            : (isLocalSpeakingNow && isLocallyTransmitting())
+              ? 0.22
+              : 1.0;
+
+        state.peers.forEach(peer => {
+          if (peer.audioEl && !peer.mutedByHost && Math.abs(peer.audioEl.volume - duckVol) > 0.001) {
+            peer.audioEl.volume = duckVol;
+          }
+        });
+      }
+
       function applyMicrophoneGate() {
         const shouldTransmit = isLocallyTransmitting();
 
-        if (state.localStream) {
-          state.localStream.getAudioTracks().forEach(track => {
-            track.enabled = shouldTransmit;
-          });
+        if (state.rawMicStream) {
+          state.rawMicStream.getAudioTracks().forEach(track => { track.enabled = shouldTransmit; });
         }
+        if (state.localStream) {
+          state.localStream.getAudioTracks().forEach(track => { track.enabled = shouldTransmit; });
+        }
+        applyRemoteEchoDucking(state.txMode === "PTT" && state.isPttPressed);
         updateTxButtonUi(shouldTransmit);
         renderConnectedRoster();
       }
@@ -1098,30 +2164,54 @@
       async function captureLocalMicrophone() {
         ensureAudioContextUnlocked();
         if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error("SECURE CONTEXT (HTTPS) REQUIRED FOR MIC");
+          throw new Error("HTTPS REQUIRED FOR MIC");
         }
-        if (state.localStream) {
-          state.localStream.getTracks().forEach(t => t.stop());
+        if (state.rawMicStream) {
+          state.rawMicStream.getTracks().forEach(t => t.stop());
         }
         const selectedMicId = el.micSelect.value;
         const constraints = {
           audio: {
             deviceId: selectedMicId ? { exact: selectedMicId } : undefined,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
+            echoCancellation: { ideal: true },
+            noiseSuppression: { ideal: true },
+            autoGainControl: { ideal: true },
+            channelCount: { ideal: 1 }
           },
           video: false
         };
 
-        state.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+        state.rawMicStream = await navigator.mediaDevices.getUserMedia(constraints);
+        buildOutgoingStream();
         await refreshAudioDevices(false);
 
-        const trackLabel = state.localStream.getAudioTracks()[0]?.label || "BT-MIC";
+        const trackLabel = state.rawMicStream.getAudioTracks()[0]?.label || "BT-MIC";
         el.activeMicLabel.textContent = trackLabel.toUpperCase().slice(0, 12);
 
         applyMicrophoneGate();
-        startLocalAudioMeter(state.localStream);
+        startLocalAudioMeter(state.rawMicStream);
+      }
+
+      function attachDataChannel(session, dc) {
+        session.dc = dc;
+        dc.onopen = () => {
+          if (state.role === "HOST") {
+            sendSignal({
+              type: "ROSTER_SYNC",
+              to: session.peerId,
+              rideCode: state.rideCode || "OFFLINE",
+              roster: buildRosterSnapshot()
+            });
+          }
+        };
+        dc.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.type) {
+              handleIncomingSignal(msg, session.peerId);
+            }
+          } catch (_) {}
+        };
       }
 
       function getOrCreatePeerSession(remotePeerId, remoteCallsign, remoteRole, options = {}) {
@@ -1137,9 +2227,13 @@
         const pc = new RTCPeerConnection(rtcConfig);
 
         if (state.localStream) {
-          state.localStream.getTracks().forEach(track => {
-            pc.addTrack(track, state.localStream);
-          });
+          const track = state.localStream.getAudioTracks()[0];
+          if (track) {
+            const sender = pc.addTrack(track, state.localStream);
+            if (state.voiceTarget !== "ALL" && state.voiceTarget !== remotePeerId) {
+              sender.replaceTrack(null).catch(() => {});
+            }
+          }
         }
 
         const audioEl = document.createElement("audio");
@@ -1153,6 +2247,7 @@
           callsign: remoteCallsign || remotePeerId,
           role: remoteRole || "UNIT",
           pc,
+          dc: null,
           pendingIce: [],
           remoteDescSet: false,
           mutedByHost: false,
@@ -1162,6 +2257,12 @@
           audioEl,
           iceRestartTimer: null,
           lastSeen: Date.now()
+        };
+
+        pc.ondatachannel = (ev) => {
+          if (ev.channel && ev.channel.label === "biketalk-chat") {
+            attachDataChannel(session, ev.channel);
+          }
         };
 
         pc.onicecandidate = (event) => {
@@ -1176,11 +2277,14 @@
         };
 
         pc.ontrack = async (event) => {
+          if (event.track && event.track.kind !== "audio") return;
           const remoteStream = (event.streams && event.streams[0])
             ? event.streams[0]
             : new MediaStream([event.track]);
 
-          audioEl.srcObject = remoteStream;
+          if (audioEl.srcObject !== remoteStream) {
+            audioEl.srcObject = remoteStream;
+          }
           await applyOutputRoutingToElement(audioEl);
 
           try {
@@ -1200,10 +2304,16 @@
 
           if (session.connected && !prevConnected) {
             playRadioBeep(1450, 0.06);
+            // Auto-collapse connected squad roster once connected to save screen space
+            if (!state.didAutoCollapseRoster) {
+              state.didAutoCollapseRoster = true;
+              setRosterCollapsed(true);
+            }
           }
 
           refreshOverallConnectionStatus();
           renderConnectedRoster();
+          updateTargetSelectors();
 
           if (session.iceRestartTimer) {
             clearTimeout(session.iceRestartTimer);
@@ -1229,6 +2339,7 @@
 
         state.peers.set(remotePeerId, session);
         renderConnectedRoster();
+        updateTargetSelectors();
         return session;
       }
 
@@ -1246,6 +2357,10 @@
         const session = state.peers.get(targetPeerId);
         if (!session || session.pc.signalingState === "closed") return;
         try {
+          if (!session.dc && !iceRestart) {
+            const dc = session.pc.createDataChannel("biketalk-chat");
+            attachDataChannel(session, dc);
+          }
           const offer = await session.pc.createOffer({
             offerToReceiveAudio: true,
             offerToReceiveVideo: false,
@@ -1267,39 +2382,78 @@
         const session = state.peers.get(remotePeerId);
         if (!session) return;
         if (session.iceRestartTimer) clearTimeout(session.iceRestartTimer);
+        const rxEntry = state.rxAnalysers.get(remotePeerId);
+        if (rxEntry && rxEntry.source) {
+          try { rxEntry.source.disconnect(); } catch (_) {}
+        }
         state.rxAnalysers.delete(remotePeerId);
+        try { if (session.dc) session.dc.close(); } catch (_) {}
         try { session.pc.close(); } catch (_) {}
         if (session.audioEl) {
           session.audioEl.srcObject = null;
           session.audioEl.remove();
         }
         state.peers.delete(remotePeerId);
+        if (state.voiceTarget === remotePeerId) {
+          state.voiceTarget = "ALL";
+          syncOutgoingTrackToPeers();
+        }
         refreshOverallConnectionStatus();
         renderConnectedRoster();
+        updateTargetSelectors();
       }
 
       // =========================================================================
-      // 7. SIGNALING MESSAGE ROUTER, HOST RELAY & MODERATION HANDLERS
+      // 9. SIGNALING ROUTER, INDIVIDUAL/GROUP CHAT & QUICK CARDS
       // =========================================================================
-      async function handleIncomingSignal(msg) {
-        if (!msg || !msg.type || msg.from === state.peerId) return;
+      function relayPacketFromHost(msg, excludePeerId) {
+        if (state.role !== "HOST") return;
+        if (msg.to && msg.to !== "ALL") {
+          const targetConn = state.dataConns.get(msg.to);
+          if (targetConn && targetConn.open) {
+            try { targetConn.send(msg); } catch (_) {}
+          }
+          const targetPeer = state.peers.get(msg.to);
+          if (targetPeer && targetPeer.dc && targetPeer.dc.readyState === "open") {
+            try { targetPeer.dc.send(JSON.stringify(msg)); } catch (_) {}
+          }
+          return;
+        }
+        const raw = JSON.stringify(msg);
+        state.peers.forEach((peer, peerId) => {
+          if (peerId === excludePeerId) return;
+          if (peer.dc && peer.dc.readyState === "open") {
+            try { peer.dc.send(raw); } catch (_) {}
+          }
+          const conn = state.dataConns.get(peerId);
+          if (conn && conn.open) {
+            try { conn.send(msg); } catch (_) {}
+          }
+        });
+      }
 
-        // Deduplicate messages delivered by both BroadcastChannel & PeerJS
+      async function handleIncomingSignal(msg, fallbackFrom = null) {
+        if (!msg || !msg.type) return;
+        const senderId = msg.from || fallbackFrom;
+        if (senderId === state.peerId) return;
+
         if (msg.msgId) {
           if (state.seenMsgIds.has(msg.msgId)) return;
           state.seenMsgIds.add(msg.msgId);
           if (state.seenMsgIds.size > 600) {
-            const oldest = state.seenMsgIds.values().next().value;
-            state.seenMsgIds.delete(oldest);
+            state.seenMsgIds.delete(state.seenMsgIds.values().next().value);
           }
+        }
+
+        if (senderId && state.peers.has(senderId)) {
+          state.peers.get(senderId).lastSeen = Date.now();
         }
 
         if (msg.type === "SIG_PING") return;
 
-        // 1. Discovery Beacons (same-device local bus)
         if (msg.type === "HOST_BEACON" && state.role === "CLIENT") {
-          state.discoveredRides.set(msg.from, {
-            hostId: msg.from,
+          state.discoveredRides.set(senderId, {
+            hostId: senderId,
             callsign: msg.callsign || "HOST",
             rideCode: msg.rideCode,
             lastSeen: Date.now()
@@ -1308,44 +2462,56 @@
           return;
         }
 
-        // 2. Host transparent relay for Client-to-Client Mesh signaling
+        const isGroupTarget = (!msg.to || msg.to === "ALL");
         const isTargetedToHost = (
           msg.to === state.peerId ||
-          (state.role === "HOST" && msg.to === hostBrokerIdForCode(state.rideCode))
+          (state.role === "HOST" && (msg.to === hostBrokerIdForCode(state.rideCode) || msg.to === "OFFLINE-HOST"))
         );
 
-        if (state.role === "HOST" && msg.to && !isTargetedToHost) {
-          const targetConn = state.dataConns.get(msg.to);
-          if (targetConn && targetConn.open) {
-            try { targetConn.send(msg); } catch (_) {}
+        // Host transparent relay for Client-to-Client mesh signaling & group/DM chat
+        if (state.role === "HOST" && msg.type === "CHAT_MSG" && (!msg.rideCode || !state.rideCode || msg.rideCode === state.rideCode)) {
+          if (isGroupTarget) {
+            handlePeerDataPacket(msg, senderId);
+            relayPacketFromHost(msg, senderId);
+          } else if (isTargetedToHost) {
+            handlePeerDataPacket(msg, senderId);
+          } else {
+            relayPacketFromHost(msg, senderId);
           }
           return;
         }
 
-        if (msg.to && !isTargetedToHost) return;
+        if (state.role === "HOST" && msg.to && !isGroupTarget && !isTargetedToHost) {
+          relayPacketFromHost(msg, senderId);
+          return;
+        }
 
-        // 3. Host receives Join Request (New rider or rejoining rider)
+        if (msg.to && !isGroupTarget && !isTargetedToHost) return;
+
+        if (msg.type === "CHAT_MSG" && (!msg.rideCode || !state.rideCode || msg.rideCode === state.rideCode)) {
+          handlePeerDataPacket(msg, senderId);
+          return;
+        }
+
         if (msg.type === "JOIN_REQUEST" && state.role === "HOST" && msg.rideCode === state.rideCode) {
-          // If the same peerId reconnects after a drop, replace old session cleanly
-          if (state.peers.has(msg.from)) {
-            removePeerSession(msg.from);
-          }
-          const session = getOrCreatePeerSession(msg.from, msg.callsign, "UNIT");
+          if (state.peers.has(senderId)) removePeerSession(senderId);
+          const session = getOrCreatePeerSession(senderId, msg.callsign, "UNIT");
           refreshOverallConnectionStatus();
-          await initiateOfferToPeer(msg.from, false);
+          await initiateOfferToPeer(senderId, false);
           broadcastRosterSync();
           showBanner(`${session.callsign} JOINED`, false);
           return;
         }
 
-        // 4. Receive SDP Offer (Client from Host, or Client from another Client)
         if (msg.type === "OFFER" && state.role === "CLIENT" && msg.rideCode === state.rideCode) {
+          state.pendingLanJoin = null;
           showScreen("INTERCOM");
-          const isFromHost = (msg.from === state.hostLogicalId || msg.from === hostBrokerIdForCode(state.rideCode) || msg.role === "HOST" || !state.hostLogicalId);
-          if (!state.hostLogicalId && msg.from) state.hostLogicalId = msg.from;
-
-          const peerRole = (msg.from === state.hostLogicalId) ? "HOST" : "UNIT";
-          const session = getOrCreatePeerSession(msg.from, msg.callsign, peerRole);
+          const isHostInRoster = state.rosterSnapshot.some(r => r.peerId === senderId && r.role === "HOST");
+          if (!state.hostLogicalId && senderId && (state.rosterSnapshot.length === 0 || isHostInRoster)) {
+            state.hostLogicalId = senderId;
+          }
+          const peerRole = (senderId === state.hostLogicalId || isHostInRoster) ? "HOST" : "UNIT";
+          const session = getOrCreatePeerSession(senderId, msg.callsign, peerRole);
 
           try {
             await session.pc.setRemoteDescription({ type: "offer", sdp: msg.sdp });
@@ -1358,7 +2524,7 @@
 
             sendSignal({
               type: "ANSWER",
-              to: msg.from,
+              to: senderId,
               rideCode: state.rideCode,
               sdp: session.pc.localDescription.sdp
             });
@@ -1367,9 +2533,8 @@
           return;
         }
 
-        // 5. Receive SDP Answer
         if (msg.type === "ANSWER" && msg.rideCode === state.rideCode) {
-          const session = state.peers.get(msg.from);
+          const session = state.peers.get(senderId);
           if (!session) return;
           try {
             await session.pc.setRemoteDescription({ type: "answer", sdp: msg.sdp });
@@ -1379,23 +2544,19 @@
           return;
         }
 
-        // 6. ICE Candidate Exchange (Buffered until remoteDescription is ready)
-        if (msg.type === "ICE_CANDIDATE" && msg.candidate) {
-          const session = state.peers.get(msg.from);
+        if (msg.type === "ICE_CANDIDATE" && msg.candidate && (!msg.rideCode || !state.rideCode || msg.rideCode === state.rideCode)) {
+          const session = state.peers.get(senderId);
           if (!session) return;
           if (session.remoteDescSet) {
-            try {
-              await session.pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
-            } catch (_) {}
+            try { await session.pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch (_) {}
           } else {
             session.pendingIce.push(msg.candidate);
           }
           return;
         }
 
-        // 7. Client mute state updates
         if (msg.type === "MUTE_STATE" && state.role === "HOST" && msg.rideCode === state.rideCode) {
-          const peer = state.peers.get(msg.from);
+          const peer = state.peers.get(senderId);
           if (peer) {
             peer.selfMuted = Boolean(msg.muted);
             renderConnectedRoster();
@@ -1404,7 +2565,6 @@
           return;
         }
 
-        // 8. Host Moderation Commands Received by Client
         if (msg.type === "MOD_MUTE" && state.role === "CLIENT" && msg.rideCode === state.rideCode) {
           state.forceMutedByHost = Boolean(msg.muted);
           playRadioBeep(state.forceMutedByHost ? 650 : 1300, 0.08);
@@ -1425,24 +2585,26 @@
           return;
         }
 
-        // 9. Roster Sync Broadcast from Host + Client-to-Client Mesh Auto-Connect
         if (msg.type === "ROSTER_SYNC" && state.role === "CLIENT" && msg.rideCode === state.rideCode) {
+          state.pendingLanJoin = null;
           const roster = Array.isArray(msg.roster) ? msg.roster : [];
+          const hostEntry = roster.find(r => r.role === "HOST");
+          if (hostEntry && hostEntry.peerId) state.hostLogicalId = hostEntry.peerId;
           state.rosterSnapshot = roster;
           await reconcileClientMeshFromRoster(roster);
           renderConnectedRoster();
+          updateTargetSelectors();
           return;
         }
 
-        // 10. Peer Hangup
         if (msg.type === "HANGUP") {
-          const departed = state.peers.get(msg.from);
+          const departed = state.peers.get(senderId);
           const name = departed ? departed.callsign : "UNIT";
-          removePeerSession(msg.from);
+          removePeerSession(senderId);
           if (state.role === "HOST") {
             broadcastRosterSync();
             showBanner(`${name} LEFT CHANNEL`, false);
-          } else if (msg.reason === "HOST_CLOSED" || msg.from === state.hostLogicalId) {
+          } else if (msg.reason === "HOST_CLOSED" || senderId === state.hostLogicalId) {
             disconnectRide(false);
             showBanner("HOST CLOSED CHANNEL", true);
           }
@@ -1451,15 +2613,11 @@
 
       async function reconcileClientMeshFromRoster(roster) {
         const activeIds = new Set(roster.map(r => r.peerId));
-
-        // Remove any non-host peer that left the roster
         for (const [peerId, peer] of state.peers.entries()) {
           if (peer.role !== "HOST" && !peer.isManualOffline && !activeIds.has(peerId)) {
             removePeerSession(peerId);
           }
         }
-
-        // Connect directly to any other client rider in the roster
         for (const item of roster) {
           if (item.peerId === state.peerId || item.role === "HOST") continue;
           if (!state.peers.has(item.peerId) && state.peerId < item.peerId) {
@@ -1469,18 +2627,149 @@
         }
       }
 
-      // =========================================================================
-      // 8. CONNECTED SQUAD ROSTER & HOST MODERATION (MUTE / WARN / KICK)
-      // =========================================================================
-      function broadcastRosterSync() {
-        if (state.role !== "HOST") return;
-        const snapshot = [
-          {
-            peerId: state.peerId,
-            callsign: getCleanCallsign(),
-            role: "HOST",
-            muted: !isLocallyTransmitting()
+      function updateTargetSelectors() {
+        const prevVoice = el.voiceTargetSelect.value || "ALL";
+        const prevChat = el.chatTargetSelect.value || "ALL";
+
+        el.voiceTargetSelect.innerHTML = `<option value="ALL">VOICE: ALL (GROUP)</option>`;
+        el.chatTargetSelect.innerHTML = `<option value="ALL">TO: GROUP (ALL)</option>`;
+
+        state.peers.forEach((peer) => {
+          const vOpt = document.createElement("option");
+          vOpt.value = peer.peerId;
+          vOpt.textContent = `VOICE: @${peer.callsign}`;
+          el.voiceTargetSelect.appendChild(vOpt);
+
+          const cOpt = document.createElement("option");
+          cOpt.value = peer.peerId;
+          cOpt.textContent = `DM: @${peer.callsign}`;
+          el.chatTargetSelect.appendChild(cOpt);
+        });
+
+        el.voiceTargetWrap.classList.toggle("hidden", state.peers.size === 0);
+        if ([...el.voiceTargetSelect.options].some(o => o.value === prevVoice)) {
+          el.voiceTargetSelect.value = prevVoice;
+        } else {
+          state.voiceTarget = "ALL";
+        }
+        if ([...el.chatTargetSelect.options].some(o => o.value === prevChat)) {
+          el.chatTargetSelect.value = prevChat;
+        }
+      }
+
+      el.voiceTargetSelect.addEventListener("change", () => {
+        state.voiceTarget = el.voiceTargetSelect.value;
+        syncOutgoingTrackToPeers();
+        showBanner(state.voiceTarget === "ALL" ? "VOICE: GROUP OPEN" : "VOICE: INDIVIDUAL TARGET", false);
+      });
+
+      function appendChatMessage(senderName, text, isPrivate, isMe, isQuickCard) {
+        if (el.chatMessages.children.length === 1 && el.chatMessages.firstElementChild.dataset.empty === "1") {
+          el.chatMessages.innerHTML = "";
+        }
+        const row = document.createElement("div");
+        row.className = "chat-msg";
+
+        const badge = document.createElement("span");
+        badge.style.fontWeight = "800";
+        badge.style.color = isPrivate ? "var(--accent-amber-text)" : "var(--accent-emerald-text)";
+        badge.textContent = isPrivate ? "[DM] " : "[GRP] ";
+
+        const author = document.createElement("span");
+        author.style.fontWeight = "800";
+        author.textContent = (isMe ? "YOU" : senderName) + ": ";
+
+        const body = document.createElement("span");
+        body.textContent = isQuickCard ? `[${text}]` : text;
+
+        row.appendChild(badge);
+        row.appendChild(author);
+        row.appendChild(body);
+        el.chatMessages.appendChild(row);
+        el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+      }
+
+      function handlePeerDataPacket(msg, fallbackPeerId) {
+        if (!msg || msg.type !== "CHAT_MSG") return;
+        const isPrivate = Boolean(msg.to && msg.to !== "ALL");
+        const isOfflineHostDm = (state.role === "HOST" && msg.to === "OFFLINE-HOST");
+        if (isPrivate && msg.to !== state.peerId && !isOfflineHostDm) return;
+
+        const senderName = msg.callsign || state.peers.get(msg.from || fallbackPeerId)?.callsign || "RIDER";
+        appendChatMessage(senderName, msg.text, isPrivate, false, Boolean(msg.isCard));
+        playRadioBeep(isPrivate ? 1480 : 1220, 0.05);
+
+        if (!state.chatOpen) {
+          state.unreadChats += 1;
+          el.chatUnreadBadge.textContent = String(state.unreadChats);
+          el.chatUnreadBadge.classList.remove("hidden");
+          showBanner(`${isPrivate ? "DM " : ""}${senderName}: ${msg.text}`, false);
+        }
+      }
+
+      function sendChatMessage(rawText, isCard = false) {
+        const text = (rawText || "").trim();
+        if (!text) return;
+        const target = el.chatTargetSelect.value || "ALL";
+        const isPrivate = (target !== "ALL");
+
+        const packet = {
+          type: "CHAT_MSG",
+          from: state.peerId,
+          callsign: getCleanCallsign(),
+          to: isPrivate ? target : "ALL",
+          rideCode: state.rideCode,
+          text,
+          isCard,
+          msgId: `${state.peerId}-chat-${++state.msgSeq}`,
+          ts: Date.now()
+        };
+
+        // Prefer direct WebRTC DataChannel (100% offline P2P), fallback to signaling bus if any target lacks an open DC
+        let allDcOpen = state.peers.size > 0;
+        const rawStr = JSON.stringify(packet);
+        if (isPrivate) {
+          const targetPeer = state.peers.get(target);
+          allDcOpen = Boolean(targetPeer && targetPeer.dc && targetPeer.dc.readyState === "open");
+          if (allDcOpen) {
+            try { targetPeer.dc.send(rawStr); } catch (_) { allDcOpen = false; }
           }
+        } else {
+          state.peers.forEach((peer) => {
+            if (peer.dc && peer.dc.readyState === "open") {
+              try { peer.dc.send(rawStr); } catch (_) { allDcOpen = false; }
+            } else {
+              allDcOpen = false;
+            }
+          });
+        }
+        if (!allDcOpen) {
+          sendSignal(packet);
+        }
+
+        const targetLabel = isPrivate ? `YOU -> @${state.peers.get(target)?.callsign || "RIDER"}` : "YOU";
+        appendChatMessage(targetLabel, text, isPrivate, true, isCard);
+        if (!isCard) el.chatInput.value = "";
+      }
+
+      document.getElementById("quickCardsGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-card]");
+        if (!btn) return;
+        playRadioBeep(1300, 0.04);
+        sendChatMessage(btn.getAttribute("data-card"), true);
+      });
+
+      document.getElementById("btnSendChat").addEventListener("click", () => sendChatMessage(el.chatInput.value, false));
+      el.chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") sendChatMessage(el.chatInput.value, false);
+      });
+
+      // =========================================================================
+      // 10. CONNECTED SQUAD ROSTER & HOST MODERATION
+      // =========================================================================
+      function buildRosterSnapshot() {
+        const snapshot = [
+          { peerId: state.peerId, callsign: getCleanCallsign(), role: "HOST", muted: !isLocallyTransmitting() }
         ];
         state.peers.forEach(p => {
           snapshot.push({
@@ -1490,24 +2779,23 @@
             muted: p.mutedByHost || p.selfMuted
           });
         });
+        return snapshot;
+      }
+
+      function broadcastRosterSync() {
+        if (state.role !== "HOST") return;
+        const snapshot = buildRosterSnapshot();
         state.rosterSnapshot = snapshot;
 
         state.peers.forEach(p => {
-          if (!p.isManualOffline) {
-            sendSignal({
-              type: "ROSTER_SYNC",
-              to: p.peerId,
-              rideCode: state.rideCode,
-              roster: snapshot
-            });
-          }
+          sendSignal({ type: "ROSTER_SYNC", to: p.peerId, rideCode: state.rideCode || "OFFLINE", roster: snapshot });
         });
       }
 
       function renderConnectedRoster() {
         if (state.role === "CLIENT" && state.rosterSnapshot.length > 0) {
           const items = state.rosterSnapshot;
-          el.rosterCountBadge.textContent = `${items.length} ONLINE`;
+          el.rosterCountBadge.textContent = `SQUAD • ${items.length} ONLINE`;
           el.statNodes.textContent = String(items.length);
           el.connectedUsersList.innerHTML = "";
 
@@ -1515,25 +2803,24 @@
             const isMe = item.peerId === state.peerId;
             const peerObj = state.peers.get(item.peerId);
             const mutedFlag = isMe ? !isLocallyTransmitting() : item.muted;
-            const dotClass = isMe
-              ? "bg-emerald-400"
-              : (peerObj && peerObj.connected ? "bg-emerald-400" : "bg-amber-400 animate-pulse");
 
             const row = document.createElement("div");
-            row.className = "flex items-center justify-between px-2.5 py-2 rounded-xl bg-black border border-zinc-800";
+            row.className = "roster-item";
 
             const left = document.createElement("div");
-            left.className = "flex items-center gap-2 min-w-0";
+            left.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;";
             const dot = document.createElement("span");
-            dot.className = `w-2 h-2 rounded-full ${dotClass} shrink-0`;
+            dot.style.cssText = `width:8px;height:8px;border-radius:999px;flex-shrink:0;background:${(isMe || (peerObj && peerObj.connected)) ? "#10b981" : "#f59e0b"};`;
             const nameSpan = document.createElement("span");
-            nameSpan.className = `font-mono text-xs font-bold ${isMe ? "text-amber-400" : "text-zinc-100"} truncate`;
+            nameSpan.className = "mono";
+            nameSpan.style.cssText = `font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${isMe ? "var(--accent-amber-text)" : "var(--text-main)"};`;
             nameSpan.textContent = item.callsign + (isMe ? " (YOU)" : "");
             left.appendChild(dot);
             left.appendChild(nameSpan);
 
             const right = document.createElement("span");
-            right.className = "font-mono text-[10px] font-bold text-zinc-400 shrink-0";
+            right.className = "mono";
+            right.style.cssText = "font-size:10px;font-weight:800;color:var(--text-dim);flex-shrink:0;";
             right.textContent = `${item.role}${mutedFlag ? " • MUTED" : " • LIVE"}`;
 
             row.appendChild(left);
@@ -1544,25 +2831,26 @@
         }
 
         const totalOnline = 1 + state.peers.size;
-        el.rosterCountBadge.textContent = `${totalOnline} ONLINE`;
+        el.rosterCountBadge.textContent = `SQUAD • ${totalOnline} ONLINE`;
         el.statNodes.textContent = String(totalOnline);
         el.connectedUsersList.innerHTML = "";
 
-        // Self entry
         const selfRow = document.createElement("div");
-        selfRow.className = "flex items-center justify-between px-2.5 py-2 rounded-xl bg-black/80 border border-zinc-800";
+        selfRow.className = "roster-item";
         const selfStatus = state.forceMutedByHost ? "HOST-MUTED" : (!isLocallyTransmitting() ? "MUTED" : "LIVE");
 
         const selfLeft = document.createElement("div");
-        selfLeft.className = "flex items-center gap-2 min-w-0";
-        selfLeft.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>`;
+        selfLeft.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;";
+        selfLeft.innerHTML = `<span style="width:8px;height:8px;border-radius:999px;background:#10b981;flex-shrink:0;"></span>`;
         const selfName = document.createElement("span");
-        selfName.className = "font-mono text-xs font-extrabold text-amber-400 truncate";
+        selfName.className = "mono";
+        selfName.style.cssText = "font-size:12px;font-weight:800;color:var(--accent-amber-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
         selfName.textContent = `${getCleanCallsign()} (YOU)`;
         selfLeft.appendChild(selfName);
 
         const selfTag = document.createElement("span");
-        selfTag.className = "font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 shrink-0";
+        selfTag.className = "mono";
+        selfTag.style.cssText = "font-size:10px;font-weight:800;color:var(--text-dim);flex-shrink:0;";
         selfTag.textContent = `${state.role} • ${selfStatus}`;
 
         selfRow.appendChild(selfLeft);
@@ -1571,22 +2859,23 @@
 
         if (state.role === "HOST" && state.peers.size === 0) {
           const hint = document.createElement("div");
-          hint.className = "font-mono text-[10px] text-zinc-500 text-center py-2 border border-dashed border-zinc-800 rounded-xl";
+          hint.className = "mono";
+          hint.style.cssText = "font-size:10px;color:var(--text-dim);text-align:center;padding:8px;border:1px dashed var(--border-card);border-radius:10px;";
           hint.textContent = "WAITING FOR RIDERS — TX MIC READY";
           el.connectedUsersList.appendChild(hint);
         }
 
-        // Connected Peers
         state.peers.forEach((peer) => {
           const row = document.createElement("div");
-          row.className = "flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-black border border-zinc-800";
+          row.className = "roster-item";
 
           const left = document.createElement("div");
-          left.className = "flex items-center gap-2 min-w-0";
+          left.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;";
           const dot = document.createElement("span");
-          dot.className = `w-2 h-2 rounded-full ${peer.connected ? "bg-emerald-400" : "bg-amber-400 animate-pulse"} shrink-0`;
+          dot.style.cssText = `width:8px;height:8px;border-radius:999px;flex-shrink:0;background:${peer.connected ? "#10b981" : "#f59e0b"};`;
           const nameSpan = document.createElement("span");
-          nameSpan.className = "font-mono text-xs font-bold text-zinc-100 truncate";
+          nameSpan.className = "mono";
+          nameSpan.style.cssText = "font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
           nameSpan.textContent = peer.callsign;
           left.appendChild(dot);
           left.appendChild(nameSpan);
@@ -1594,25 +2883,25 @@
 
           if (state.role === "HOST") {
             const controls = document.createElement("div");
-            controls.className = "flex items-center gap-1 shrink-0";
+            controls.style.cssText = "display:flex;align-items:center;gap:4px;flex-shrink:0;";
 
             const btnMute = document.createElement("button");
             btnMute.type = "button";
-            btnMute.className = peer.mutedByHost
-              ? "font-mono text-[10px] font-extrabold px-2 py-1 rounded bg-amber-500 text-black min-h-[28px]"
-              : "font-mono text-[10px] font-bold px-2 py-1 rounded bg-zinc-800 text-zinc-200 hover:bg-zinc-700 min-h-[28px]";
+            btnMute.className = peer.mutedByHost ? "mini-btn mini-btn-amber mono" : "mini-btn mono";
             btnMute.textContent = peer.mutedByHost ? "UNMUTE" : "MUTE";
             btnMute.onclick = () => hostToggleMutePeer(peer.peerId);
 
             const btnWarn = document.createElement("button");
             btnWarn.type = "button";
-            btnWarn.className = "font-mono text-[10px] font-bold px-2 py-1 rounded bg-amber-950 border border-amber-700 text-amber-300 hover:bg-amber-900 min-h-[28px]";
+            btnWarn.className = "mini-btn mono";
+            btnWarn.style.color = "var(--accent-amber-text)";
             btnWarn.textContent = "WARN";
             btnWarn.onclick = () => hostWarnPeer(peer.peerId);
 
             const btnKick = document.createElement("button");
             btnKick.type = "button";
-            btnKick.className = "font-mono text-[10px] font-bold px-2 py-1 rounded bg-red-950 border border-red-800 text-red-300 hover:bg-red-900 min-h-[28px]";
+            btnKick.className = "mini-btn mono";
+            btnKick.style.color = "#ef4444";
             btnKick.textContent = "KICK";
             btnKick.onclick = () => hostKickPeer(peer.peerId);
 
@@ -1622,7 +2911,8 @@
             row.appendChild(controls);
           } else {
             const tag = document.createElement("span");
-            tag.className = "font-mono text-[10px] font-bold text-emerald-400 shrink-0";
+            tag.className = "mono";
+            tag.style.cssText = "font-size:10px;font-weight:800;color:var(--accent-emerald-text);";
             tag.textContent = peer.connected ? "HOST LINKED" : "SYNCING";
             row.appendChild(tag);
           }
@@ -1635,18 +2925,9 @@
         const peer = state.peers.get(targetPeerId);
         if (!peer) return;
         peer.mutedByHost = !peer.mutedByHost;
-
-        if (peer.audioEl) {
-          peer.audioEl.muted = peer.mutedByHost;
-        }
-
+        if (peer.audioEl) peer.audioEl.muted = peer.mutedByHost;
         playRadioBeep(peer.mutedByHost ? 800 : 1250, 0.05);
-        sendSignal({
-          type: "MOD_MUTE",
-          to: targetPeerId,
-          rideCode: state.rideCode,
-          muted: peer.mutedByHost
-        });
+        sendSignal({ type: "MOD_MUTE", to: targetPeerId, rideCode: state.rideCode, muted: peer.mutedByHost });
         renderConnectedRoster();
         broadcastRosterSync();
       }
@@ -1655,11 +2936,7 @@
         const peer = state.peers.get(targetPeerId);
         if (!peer) return;
         playRadioBeep(1100, 0.06);
-        sendSignal({
-          type: "MOD_WARN",
-          to: targetPeerId,
-          rideCode: state.rideCode
-        });
+        sendSignal({ type: "MOD_WARN", to: targetPeerId, rideCode: state.rideCode });
         showBanner(`WARNING SENT TO ${peer.callsign}`, false);
       }
 
@@ -1668,32 +2945,40 @@
         if (!peer) return;
         const name = peer.callsign;
         playRadioBeep(600, 0.08);
-        sendSignal({
-          type: "MOD_KICK",
-          to: targetPeerId,
-          rideCode: state.rideCode
-        });
+        sendSignal({ type: "MOD_KICK", to: targetPeerId, rideCode: state.rideCode });
         removePeerSession(targetPeerId);
         broadcastRosterSync();
         showBanner(`KICKED ${name}`, true);
       }
 
       // =========================================================================
-      // 9. TX MODE SWITCHING (CONTINUOUS vs PTT)
+      // 11. TX MODE, ECHO GUARD & RADIO FX TOGGLES
       // =========================================================================
+      el.btnToggleEchoGuard.addEventListener("click", () => {
+        state.echoGuard = !state.echoGuard;
+        el.btnToggleEchoGuard.setAttribute("aria-pressed", String(state.echoGuard));
+        el.btnToggleEchoGuard.textContent = `ECHO GUARD: ${state.echoGuard ? "ON" : "OFF"}`;
+        el.btnToggleEchoGuard.classList.toggle("mini-btn-active", state.echoGuard);
+        applyRemoteEchoDucking(false);
+      });
+
+      el.btnToggleRadioFx.addEventListener("click", () => {
+        state.radioFx = !state.radioFx;
+        el.btnToggleRadioFx.setAttribute("aria-pressed", String(state.radioFx));
+        el.btnToggleRadioFx.textContent = `RADIO FX: ${state.radioFx ? "VHF" : "OFF"}`;
+        el.btnToggleRadioFx.classList.toggle("mini-btn-amber", state.radioFx);
+        syncOutgoingTrackToPeers();
+        playRadioBeep(state.radioFx ? 1400 : 900, 0.05);
+      });
+
       function setTxMode(mode) {
         state.txMode = mode;
         state.isPttPressed = false;
         el.btnModeContinuous.setAttribute("aria-pressed", String(mode === "CONTINUOUS"));
         el.btnModePtt.setAttribute("aria-pressed", String(mode === "PTT"));
 
-        if (mode === "CONTINUOUS") {
-          el.btnModeContinuous.className = "rounded-lg py-2 font-mono text-[11px] font-extrabold tracking-wider bg-emerald-500 text-black transition";
-          el.btnModePtt.className = "rounded-lg py-2 font-mono text-[11px] font-extrabold tracking-wider text-zinc-400 hover:text-zinc-200 transition";
-        } else {
-          el.btnModePtt.className = "rounded-lg py-2 font-mono text-[11px] font-extrabold tracking-wider bg-amber-500 text-black transition";
-          el.btnModeContinuous.className = "rounded-lg py-2 font-mono text-[11px] font-extrabold tracking-wider text-zinc-400 hover:text-zinc-200 transition";
-        }
+        el.btnModeContinuous.className = mode === "CONTINUOUS" ? "mono mode-tab mode-tab-live" : "mono mode-tab";
+        el.btnModePtt.className = mode === "PTT" ? "mono mode-tab mode-tab-ptt" : "mono mode-tab";
         applyMicrophoneGate();
         notifyMuteState();
       }
@@ -1713,7 +2998,7 @@
 
       function updateTxButtonUi(isTransmitting) {
         if (state.forceMutedByHost) {
-          el.btnPrimaryTx.className = "tactile-btn w-full flex-1 min-h-[118px] rounded-2xl bg-red-950 border-2 border-red-600 text-red-200 font-extrabold flex flex-col items-center justify-center gap-1.5 transition";
+          el.btnPrimaryTx.className = "tactile-btn tx-primary tx-muted-host";
           el.txMainLabel.textContent = "HOST MUTED";
           el.txSubLabel.textContent = "TX LOCKED BY HOST";
           el.micIconLive.classList.add("hidden");
@@ -1723,13 +3008,13 @@
 
         if (state.txMode === "CONTINUOUS") {
           if (isTransmitting) {
-            el.btnPrimaryTx.className = "tactile-btn w-full flex-1 min-h-[118px] rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold flex flex-col items-center justify-center gap-1.5 transition";
+            el.btnPrimaryTx.className = "tactile-btn btn-emerald tx-primary";
             el.txMainLabel.textContent = "TX OPEN";
             el.txSubLabel.textContent = "TAP TO MUTE";
             el.micIconLive.classList.remove("hidden");
             el.micIconMuted.classList.add("hidden");
           } else {
-            el.btnPrimaryTx.className = "tactile-btn w-full flex-1 min-h-[118px] rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold flex flex-col items-center justify-center gap-1.5 transition";
+            el.btnPrimaryTx.className = "tactile-btn btn-amber tx-primary";
             el.txMainLabel.textContent = "TX MUTED";
             el.txSubLabel.textContent = "TAP TO UNMUTE";
             el.micIconLive.classList.add("hidden");
@@ -1737,13 +3022,13 @@
           }
         } else {
           if (isTransmitting) {
-            el.btnPrimaryTx.className = "tactile-btn pressed w-full flex-1 min-h-[118px] rounded-2xl bg-emerald-500 text-black font-extrabold flex flex-col items-center justify-center gap-1.5 transition";
+            el.btnPrimaryTx.className = "tactile-btn btn-emerald pressed tx-primary";
             el.txMainLabel.textContent = "TRANSMITTING";
             el.txSubLabel.textContent = "RELEASE TO MUTE";
             el.micIconLive.classList.remove("hidden");
             el.micIconMuted.classList.add("hidden");
           } else {
-            el.btnPrimaryTx.className = "tactile-btn w-full flex-1 min-h-[118px] rounded-2xl bg-[#222730] border-2 border-amber-500/70 text-amber-400 font-extrabold flex flex-col items-center justify-center gap-1.5 transition";
+            el.btnPrimaryTx.className = "tactile-btn tx-primary tx-ptt-idle";
             el.txMainLabel.textContent = "HOLD TO TALK";
             el.txSubLabel.textContent = "PTT STANDBY";
             el.micIconLive.classList.add("hidden");
@@ -1752,15 +3037,8 @@
         }
       }
 
-      el.btnModeContinuous.addEventListener("click", () => {
-        playRadioBeep(1250, 0.04);
-        setTxMode("CONTINUOUS");
-      });
-
-      el.btnModePtt.addEventListener("click", () => {
-        playRadioBeep(950, 0.04);
-        setTxMode("PTT");
-      });
+      el.btnModeContinuous.addEventListener("click", () => { playRadioBeep(1250, 0.04); setTxMode("CONTINUOUS"); });
+      el.btnModePtt.addEventListener("click", () => { playRadioBeep(950, 0.04); setTxMode("PTT"); });
 
       el.btnPrimaryTx.addEventListener("click", () => {
         ensureAudioContextUnlocked();
@@ -1776,7 +3054,7 @@
         if (state.txMode !== "PTT" || state.forceMutedByHost) return;
         e.preventDefault();
         state.isPttPressed = true;
-        playRadioBeep(1350, 0.04);
+        playRadioBeep(state.radioFx ? 1550 : 1350, 0.04);
         applyMicrophoneGate();
         notifyMuteState();
       });
@@ -1784,7 +3062,8 @@
       const releasePtt = () => {
         if (state.txMode !== "PTT" || !state.isPttPressed) return;
         state.isPttPressed = false;
-        playRadioBeep(750, 0.05);
+        if (state.radioFx) playSquelchTail();
+        else playRadioBeep(750, 0.05);
         applyMicrophoneGate();
         notifyMuteState();
       };
@@ -1794,10 +3073,11 @@
       el.btnPrimaryTx.addEventListener("pointercancel", releasePtt);
 
       // =========================================================================
-      // 10. OFFLINE DIRECT PAIR (ZERO-INTERNET 2-PHONE SDP TOKEN)
+      // 12. OFFLINE QR & MANUAL KEY DIRECT PAIR (ZERO INTERNET)
       // =========================================================================
-      async function encodeSdpToken(desc) {
-        const json = JSON.stringify({ type: desc.type, sdp: desc.sdp });
+      async function encodeSdpToken(desc, meta = {}) {
+        const compacted = { type: desc.type, sdp: compactSdpForQr(desc.sdp), ...meta };
+        const json = JSON.stringify(compacted);
         if (typeof CompressionStream !== "undefined") {
           try {
             const bytes = new TextEncoder().encode(json);
@@ -1833,79 +3113,144 @@
       function waitForIceGatheringComplete(pc, timeoutMs = 1500) {
         return new Promise((resolve) => {
           if (pc.iceGatheringState === "complete") return resolve();
-          const done = () => {
-            pc.removeEventListener("icegatheringstatechange", check);
-            resolve();
-          };
-          const check = () => {
-            if (pc.iceGatheringState === "complete") done();
-          };
+          const done = () => { pc.removeEventListener("icegatheringstatechange", check); resolve(); };
+          const check = () => { if (pc.iceGatheringState === "complete") done(); };
           pc.addEventListener("icegatheringstatechange", check);
           setTimeout(done, timeoutMs);
         });
       }
 
-      document.getElementById("btnClientCreateManualOffer").addEventListener("click", async () => {
+      async function prepareClientOfflineOffer() {
+        await captureLocalMicrophone();
+        state.role = "CLIENT";
+        state.peerId = freshPeerId();
+        state.hostLogicalId = null;
+        state.rosterSnapshot = [];
+        state.didAutoCollapseRoster = false;
+        removePeerSession("OFFLINE-HOST");
+        const session = getOrCreatePeerSession("OFFLINE-HOST", "OFFLINE HOST", "HOST", {
+          offlineOnly: true,
+          isManualOffline: true
+        });
+        const dc = session.pc.createDataChannel("biketalk-chat");
+        attachDataChannel(session, dc);
+        const offer = await session.pc.createOffer({ offerToReceiveAudio: true });
+        offer.sdp = tuneSdpForOpusVoice(offer.sdp);
+        await session.pc.setLocalDescription(offer);
+        await waitForIceGatheringComplete(session.pc, 1500);
+        const token = await encodeSdpToken(session.pc.localDescription, {
+          peerId: state.peerId,
+          callsign: getCleanCallsign()
+        });
+        el.clientLocalOfferOutput.value = token;
+        return token;
+      }
+
+      async function acceptClientOfflineAnswer(rawToken) {
+        const session = state.peers.get("OFFLINE-HOST");
+        if (!rawToken || !session) return showBanner("SHOW MY QR FIRST", true);
+        const answerDesc = await decodeSdpToken(rawToken);
+        if (answerDesc.rideCode) state.rideCode = answerDesc.rideCode;
+        if (answerDesc.peerId) state.hostLogicalId = answerDesc.peerId;
+        if (answerDesc.callsign) session.callsign = answerDesc.callsign;
+        await session.pc.setRemoteDescription({ type: answerDesc.type, sdp: answerDesc.sdp });
+        session.remoteDescSet = true;
+        el.lcdMainCode.textContent = state.rideCode || "DIR-P2P";
+        el.roleBadge.textContent = "RX UNIT";
+        el.btnDisconnect.textContent = "DROP LINK";
+        el.activeHostShareBar.classList.add("hidden");
+        setQrDrawerOpen(false);
+        setRosterCollapsed(false);
+        showScreen("INTERCOM");
+        await requestWakeLock();
+        refreshOverallConnectionStatus();
+        renderConnectedRoster();
+      }
+
+      async function processHostOfflineOffer(rawToken) {
+        const offerDesc = await decodeSdpToken(rawToken);
+        const manualId = offerDesc.peerId || ("OFFLINE-RIDER-" + (++state.offlineSeq));
+        const callsign = offerDesc.callsign || `RIDER-${++state.offlineSeq}`;
+        if (state.peers.has(manualId)) removePeerSession(manualId);
+        const session = getOrCreatePeerSession(manualId, callsign, "UNIT", {
+          offlineOnly: true,
+          isManualOffline: true
+        });
+        await session.pc.setRemoteDescription({ type: offerDesc.type, sdp: offerDesc.sdp });
+        session.remoteDescSet = true;
+        const answer = await session.pc.createAnswer();
+        answer.sdp = tuneSdpForOpusVoice(answer.sdp);
+        await session.pc.setLocalDescription(answer);
+        await waitForIceGatheringComplete(session.pc, 1500);
+        const token = await encodeSdpToken(session.pc.localDescription, {
+          peerId: state.peerId,
+          callsign: getCleanCallsign(),
+          rideCode: state.rideCode
+        });
+        el.hostLocalAnswerOutput.value = token;
+        return token;
+      }
+
+      document.getElementById("btnClientShowOfflineQr").addEventListener("click", async () => {
         try {
-          await captureLocalMicrophone();
-          state.role = "CLIENT";
-          state.peerId = freshPeerId();
-          removePeerSession("OFFLINE-HOST");
-          const session = getOrCreatePeerSession("OFFLINE-HOST", "OFFLINE HOST", "HOST", {
-            offlineOnly: true,
-            isManualOffline: true
-          });
-          const offer = await session.pc.createOffer({ offerToReceiveAudio: true });
-          offer.sdp = tuneSdpForOpusVoice(offer.sdp);
-          await session.pc.setLocalDescription(offer);
-          await waitForIceGatheringComplete(session.pc, 1500);
-          el.clientLocalOfferOutput.value = await encodeSdpToken(session.pc.localDescription);
-          showBanner("OFFLINE KEY READY — SEND TO HOST", false);
+          const token = await prepareClientOfflineOffer();
+          el.clientOfflineQrWrap.classList.remove("hidden");
+          const ok = renderQrInto(el.clientOfflineQrBox, token, 180, true);
+          showBanner(ok ? "OFFLINE QR READY FOR HOST TO SCAN" : "QR TOO LARGE — USE MANUAL KEY", !ok);
         } catch (err) {
-          showBanner("MIC ERR: " + err.message, true);
+          showBanner(err && err.message ? err.message : "MIC REQUIRED", true);
         }
       });
 
-      document.getElementById("btnCopyClientOffer").addEventListener("click", () => {
+      document.getElementById("btnClientScanHostQr").addEventListener("click", () => {
+        startCameraQrScan(el.clientScannerVideo, el.clientScannerWrap, async (decoded) => {
+          try {
+            await acceptClientOfflineAnswer(decoded);
+            showBanner("OFFLINE P2P LINKED", false);
+          } catch (_) {
+            showBanner("INVALID HOST QR", true);
+          }
+        });
+      });
+
+      document.getElementById("btnStopClientScan").addEventListener("click", stopCameraScanner);
+
+      document.getElementById("btnCopyClientOffer").addEventListener("click", async () => {
+        if (!el.clientLocalOfferOutput.value) {
+          try { await prepareClientOfflineOffer(); } catch (_) { return showBanner("MIC REQUIRED", true); }
+        }
         copyStringSafely(el.clientLocalOfferOutput.value, "RX KEY");
       });
 
       document.getElementById("btnClientAcceptManualAnswer").addEventListener("click", async () => {
         try {
-          const raw = el.clientRemoteAnswerInput.value.trim();
-          const session = state.peers.get("OFFLINE-HOST");
-          if (!raw || !session) return showBanner("GENERATE RX KEY FIRST", true);
-          const answerDesc = await decodeSdpToken(raw);
-          await session.pc.setRemoteDescription(answerDesc);
-          session.remoteDescSet = true;
-          el.lcdMainCode.textContent = "DIR-P2P";
-          el.roleBadge.textContent = "RX UNIT";
-          showScreen("INTERCOM");
-          refreshOverallConnectionStatus();
-          renderConnectedRoster();
+          await acceptClientOfflineAnswer(el.clientRemoteAnswerInput.value.trim());
         } catch (_) {
           showBanner("INVALID HOST KEY", true);
         }
       });
 
+      document.getElementById("btnHostScanRiderQr").addEventListener("click", () => {
+        startCameraQrScan(el.hostScannerVideo, el.hostScannerWrap, async (decoded) => {
+          try {
+            const ansToken = await processHostOfflineOffer(decoded);
+            el.hostAnswerQrWrap.classList.remove("hidden");
+            const ok = renderQrInto(el.hostAnswerQrBox, ansToken, 180, true);
+            showBanner(ok ? "SHOW ANSWER QR TO RIDER" : "QR TOO LARGE — USE MANUAL KEY", !ok);
+          } catch (_) {
+            showBanner("INVALID RIDER QR", true);
+          }
+        });
+      });
+
+      document.getElementById("btnStopHostScan").addEventListener("click", stopCameraScanner);
+
       document.getElementById("btnHostProcessManualOffer").addEventListener("click", async () => {
         try {
           const raw = el.hostRemoteOfferInput.value.trim();
           if (!raw) return showBanner("PASTE RIDER KEY FIRST", true);
-          const offerDesc = await decodeSdpToken(raw);
-          const manualId = "OFFLINE-RIDER-" + (++state.offlineSeq);
-          const session = getOrCreatePeerSession(manualId, `RIDER-${state.offlineSeq}`, "UNIT", {
-            offlineOnly: true,
-            isManualOffline: true
-          });
-          await session.pc.setRemoteDescription(offerDesc);
-          session.remoteDescSet = true;
-          const answer = await session.pc.createAnswer();
-          answer.sdp = tuneSdpForOpusVoice(answer.sdp);
-          await session.pc.setLocalDescription(answer);
-          await waitForIceGatheringComplete(session.pc, 1500);
-          el.hostLocalAnswerOutput.value = await encodeSdpToken(session.pc.localDescription);
-          showBanner("HOST ANSWER KEY READY", false);
+          await processHostOfflineOffer(raw);
+          showBanner("HOST KEY READY", false);
         } catch (_) {
           showBanner("INVALID RIDER KEY", true);
         }
@@ -1916,15 +3261,12 @@
       });
 
       // =========================================================================
-      // 11. DISCOVERY, STATUS, UNIFIED METERS & TELEMETRY
+      // 13. DISCOVERY, STATUS, METERS & TELEMETRY
       // =========================================================================
       function startHostBeacon() {
         stopHostBeacon();
         const broadcast = () => {
-          sendSignal({
-            type: "HOST_BEACON",
-            rideCode: state.rideCode
-          });
+          sendSignal({ type: "HOST_BEACON", rideCode: state.rideCode });
         };
         broadcast();
         state.beaconTimer = setInterval(broadcast, 1200);
@@ -1944,28 +3286,31 @@
         }
 
         if (state.discoveredRides.size === 0) {
-          el.discoveredList.innerHTML = `<div class="font-mono text-xs text-zinc-500 text-center">ENTER 4-DIGIT CODE BELOW</div>`;
+          el.discoveredList.innerHTML = `<div class="mono" style="font-size:11px;color:var(--text-dim);text-align:center;">NO AUTO-HOST FOUND — ENTER CODE OR USE OFFLINE QR</div>`;
           return;
         }
 
         el.discoveredList.innerHTML = "";
         state.discoveredRides.forEach((ride) => {
           const row = document.createElement("div");
-          row.className = "flex items-center justify-between px-3 py-2.5 bg-black rounded-xl border border-zinc-800";
+          row.className = "roster-item";
 
           const info = document.createElement("div");
           const chDiv = document.createElement("div");
-          chDiv.className = "font-mono font-extrabold text-amber-400 text-sm";
+          chDiv.className = "mono";
+          chDiv.style.cssText = "font-size:14px;font-weight:800;color:var(--accent-amber-text);";
           chDiv.textContent = `CH-${ride.rideCode}`;
           const hostDiv = document.createElement("div");
-          hostDiv.className = "font-mono text-[10px] text-zinc-500";
+          hostDiv.className = "mono";
+          hostDiv.style.cssText = "font-size:10px;color:var(--text-dim);";
           hostDiv.textContent = ride.callsign;
           info.appendChild(chDiv);
           info.appendChild(hostDiv);
 
           const joinBtn = document.createElement("button");
           joinBtn.type = "button";
-          joinBtn.className = "rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-xs font-extrabold px-4 py-2 transition";
+          joinBtn.className = "tactile-btn btn-emerald mono";
+          joinBtn.style.cssText = "padding:8px 16px;font-size:11px;min-height:34px;";
           joinBtn.textContent = "LOCK";
           joinBtn.onclick = () => joinDiscoveredRide(ride.rideCode, ride.hostId);
 
@@ -1985,23 +3330,26 @@
         let targetHostId = explicitHostId;
         if (!targetHostId) {
           for (const [id, ride] of state.discoveredRides.entries()) {
-            if (ride.rideCode === cleanCode) {
-              targetHostId = id;
-              break;
-            }
+            if (ride.rideCode === cleanCode) { targetHostId = id; break; }
           }
         }
 
         try {
+          stopCameraScanner();
           playRadioBeep(1100, 0.05);
           await captureLocalMicrophone();
 
-          // Always generate a fresh PeerJS session ID so exiting and rejoining never collides
           state.role = "CLIENT";
           state.peerId = freshPeerId();
-          state.hostLogicalId = null;
+          state.hostLogicalId = (targetHostId && !targetHostId.startsWith("biketalk-v3-host-")) ? targetHostId : null;
           state.rosterSnapshot = [];
+          state.didAutoCollapseRoster = false;
           state.rideCode = cleanCode;
+          state.pendingLanJoin = {
+            type: "JOIN_REQUEST",
+            to: targetHostId || hostBrokerIdForCode(cleanCode),
+            rideCode: cleanCode
+          };
 
           el.lcdMainCode.textContent = cleanCode;
           el.roleBadge.textContent = "RX UNIT";
@@ -2009,6 +3357,7 @@
           el.btnDisconnect.textContent = "DROP LINK";
           el.activeHostShareBar.classList.add("hidden");
           setQrDrawerOpen(false);
+          setRosterCollapsed(false);
           showScreen("INTERCOM");
           renderConnectedRoster();
           await requestWakeLock();
@@ -2018,11 +3367,8 @@
             targetHostId = hostBrokerIdForCode(cleanCode);
           }
 
-          sendSignal({
-            type: "JOIN_REQUEST",
-            to: targetHostId || hostBrokerIdForCode(cleanCode),
-            rideCode: cleanCode
-          });
+          state.pendingLanJoin.to = targetHostId || hostBrokerIdForCode(cleanCode);
+          sendSignal(state.pendingLanJoin);
         } catch (err) {
           showBanner(err && err.message ? err.message : "MIC REQUIRED", true);
         }
@@ -2038,25 +3384,29 @@
           else if (s === "new" || s === "checking" || s === "disconnected") anySyncing = true;
         });
 
-        el.statusDot.className = "w-2.5 h-2.5 rounded-full";
-        el.hwLed.className = "w-3 h-3 rounded-full border border-black transition-all duration-200";
+        el.statusDot.className = "status-dot";
+        el.hwLed.className = "hw-led";
 
         if (anyConnected) {
-          el.statusDot.classList.add("bg-emerald-400", "shadow-[0_0_8px_#34d399]");
-          el.hwLed.classList.add("bg-emerald-400", "shadow-[0_0_12px_#34d399]");
+          el.statusDot.style.background = "#10b981";
+          el.statusDot.style.boxShadow = "0 0 8px #10b981";
+          el.hwLed.style.background = "#10b981";
+          el.hwLed.style.boxShadow = "0 0 10px #10b981";
           el.statusText.textContent = "LINKED";
           startStatsPolling();
         } else if (anySyncing) {
-          el.statusDot.classList.add("bg-amber-400", "animate-pulse");
-          el.hwLed.classList.add("bg-amber-400");
+          el.statusDot.classList.add("pulse");
+          el.statusDot.style.background = "#f59e0b";
+          el.hwLed.style.background = "#f59e0b";
           el.statusText.textContent = "SYNCING";
         } else if (state.role === "HOST") {
-          el.statusDot.classList.add("bg-amber-400", "animate-pulse");
-          el.hwLed.classList.add("bg-amber-400");
+          el.statusDot.classList.add("pulse");
+          el.statusDot.style.background = "#f59e0b";
+          el.hwLed.style.background = "#f59e0b";
           el.statusText.textContent = "TX LIVE";
         } else {
-          el.statusDot.classList.add("bg-zinc-600");
-          el.hwLed.classList.add("bg-blue-400");
+          el.statusDot.style.background = "#52525b";
+          el.hwLed.style.background = "#3b82f6";
           el.statusText.textContent = "LINKING";
         }
       }
@@ -2065,14 +3415,19 @@
         try {
           ensureAudioContextUnlocked();
           if (!state.audioCtx) return;
+          if (state.localMeterSource) {
+            try { state.localMeterSource.disconnect(); } catch (_) {}
+            state.localMeterSource = null;
+          }
           const source = state.audioCtx.createMediaStreamSource(stream);
+          state.localMeterSource = source;
           const analyser = state.audioCtx.createAnalyser();
           analyser.fftSize = 256;
           source.connect(analyser);
 
           const data = new Uint8Array(analyser.frequencyBinCount);
           const tick = () => {
-            if (!stream.active || state.localStream !== stream) {
+            if (!stream.active || state.rawMicStream !== stream) {
               el.localMeter.style.width = "0%";
               return;
             }
@@ -2083,6 +3438,11 @@
               ? Math.min(100, Math.round(((sum / data.length) / 85) * 100))
               : 0;
             el.localMeter.style.width = pct + "%";
+
+            if (pct > 18) state.lastLocalSpeechAt = Date.now();
+            const isSpeakingRecently = (Date.now() - state.lastLocalSpeechAt) < 350;
+            applyRemoteEchoDucking(isSpeakingRecently);
+
             requestAnimationFrame(tick);
           };
           requestAnimationFrame(tick);
@@ -2093,11 +3453,16 @@
         try {
           ensureAudioContextUnlocked();
           if (!state.audioCtx) return;
+          const prev = state.rxAnalysers.get(peerId);
+          if (prev && prev.source) {
+            try { prev.source.disconnect(); } catch (_) {}
+          }
           const source = state.audioCtx.createMediaStreamSource(stream);
           const analyser = state.audioCtx.createAnalyser();
           analyser.fftSize = 256;
           source.connect(analyser);
           state.rxAnalysers.set(peerId, {
+            source,
             analyser,
             data: new Uint8Array(analyser.frequencyBinCount),
             stream
@@ -2114,6 +3479,7 @@
               let maxPct = 0;
               state.rxAnalysers.forEach((entry, id) => {
                 if (!entry.stream.active) {
+                  try { entry.source.disconnect(); } catch (_) {}
                   state.rxAnalysers.delete(id);
                   return;
                 }
@@ -2154,6 +3520,7 @@
       }
 
       function disconnectRide(notifyPeers = true) {
+        stopCameraScanner();
         playRadioBeep(650, 0.08);
         const wasHost = state.role === "HOST";
 
@@ -2161,29 +3528,16 @@
           if (wasHost) {
             state.peers.forEach(p => {
               if (!p.isManualOffline) {
-                sendSignal({
-                  type: "HANGUP",
-                  to: p.peerId,
-                  rideCode: state.rideCode,
-                  reason: "HOST_CLOSED"
-                });
+                sendSignal({ type: "HANGUP", to: p.peerId, rideCode: state.rideCode, reason: "HOST_CLOSED" });
               }
             });
           } else {
-            // Notify Host and all connected mesh peers
             const targets = new Set();
             if (state.hostLogicalId) targets.add(state.hostLogicalId);
             targets.add(hostBrokerIdForCode(state.rideCode));
-            state.peers.forEach(p => {
-              if (!p.isManualOffline) targets.add(p.peerId);
-            });
+            state.peers.forEach(p => { if (!p.isManualOffline) targets.add(p.peerId); });
             targets.forEach(toId => {
-              sendSignal({
-                type: "HANGUP",
-                to: toId,
-                rideCode: state.rideCode,
-                reason: "CLIENT_LEFT"
-              });
+              sendSignal({ type: "HANGUP", to: toId, rideCode: state.rideCode, reason: "CLIENT_LEFT" });
             });
           }
         }
@@ -2196,46 +3550,65 @@
 
         state.peers.forEach(p => {
           if (p.iceRestartTimer) clearTimeout(p.iceRestartTimer);
+          try { if (p.dc) p.dc.close(); } catch (_) {}
           try { p.pc.close(); } catch (_) {}
-          if (p.audioEl) {
-            p.audioEl.srcObject = null;
-            p.audioEl.remove();
-          }
+          if (p.audioEl) { p.audioEl.srcObject = null; p.audioEl.remove(); }
         });
         state.peers.clear();
+        state.rxAnalysers.forEach(e => { try { e.source.disconnect(); } catch (_) {} });
         state.rxAnalysers.clear();
         state.rosterSnapshot = [];
         destroyPeerBroker();
 
-        if (state.localStream) {
-          state.localStream.getTracks().forEach(t => t.stop());
-          state.localStream = null;
+        cleanupDspNodes();
+        if (state.localMeterSource) {
+          try { state.localMeterSource.disconnect(); } catch (_) {}
+          state.localMeterSource = null;
         }
+        if (state.rawMicStream) {
+          state.rawMicStream.getTracks().forEach(t => t.stop());
+          state.rawMicStream = null;
+        }
+        state.localStream = null;
 
         state.role = "NONE";
         state.rideCode = "";
         state.hostLogicalId = null;
+        state.pendingLanJoin = null;
         state.isMuted = false;
         state.forceMutedByHost = false;
         state.isPttPressed = false;
+        state.voiceTarget = "ALL";
+        state.didAutoCollapseRoster = false;
         setTxMode("CONTINUOUS");
+        setChatOpen(false);
+        el.chatMessages.innerHTML = `<div data-empty="1" style="font-size:10px;color:var(--text-dim);text-align:center;">NO MESSAGES YET</div>`;
+        el.voiceTargetWrap.classList.add("hidden");
 
         el.activeHostShareBar.classList.add("hidden");
+        el.hostAnswerQrWrap.classList.add("hidden");
+        el.clientOfflineQrWrap.classList.add("hidden");
         setQrDrawerOpen(false);
+        setRosterCollapsed(false);
+
         el.roleBadge.textContent = "STANDBY";
         el.lcdMainCode.textContent = "----";
         el.statusText.textContent = "READY";
-        el.statusDot.className = "w-2.5 h-2.5 rounded-full bg-zinc-600";
-        el.hwLed.className = "w-3 h-3 rounded-full bg-zinc-700 border border-black transition-all duration-200";
+        el.statusDot.className = "status-dot";
+        el.statusDot.style.cssText = "";
+        el.hwLed.className = "hw-led";
+        el.hwLed.style.cssText = "";
         el.statNodes.textContent = "0";
         el.statRtt.textContent = "--ms";
         el.localMeter.style.width = "0%";
         el.remoteMeter.style.width = "0%";
         showScreen("HOME");
+
+        if (state.pendingUpdateReload) window.location.reload();
       }
 
       // =========================================================================
-      // 12. NAVIGATION & INITIALIZATION
+      // 14. NAVIGATION & INITIALIZATION
       // =========================================================================
       document.getElementById("btnRefreshDevices").addEventListener("click", () => {
         playRadioBeep(1000, 0.04);
@@ -2252,6 +3625,7 @@
           state.hostLogicalId = state.peerId;
           state.rideCode = String(Math.floor(1000 + Math.random() * 9000));
           state.rosterSnapshot = [];
+          state.didAutoCollapseRoster = false;
 
           el.lcdMainCode.textContent = state.rideCode;
           el.activeHostCodeText.textContent = state.rideCode;
@@ -2259,16 +3633,17 @@
           el.statusText.textContent = "TX LIVE";
           el.statNodes.textContent = "1";
           el.btnDisconnect.textContent = "CLOSE CHANNEL";
-          el.hwLed.className = "w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24] border border-black";
 
-          // Enter INTERCOM immediately so Host has full TX / PTT / Mute / Roster UI right away,
-          // with the QR code drawer open and toggleable anytime.
-          renderQrInto(el.hostQrBox, state.rideCode);
+          renderQrInto(el.hostQrBox, buildJoinUrl(state.rideCode), 136);
           el.activeHostShareBar.classList.remove("hidden");
-          setQrDrawerOpen(true);
+          const isOffline = !navigator.onLine;
+          document.getElementById("offlineHostDetails").open = isOffline;
+          setQrDrawerOpen(isOffline); // Auto-open Offline QR Pair when no internet; collapsed when online
+          setRosterCollapsed(false);
           showScreen("INTERCOM");
           applyMicrophoneGate();
           refreshOverallConnectionStatus();
+          updateTargetSelectors();
 
           await requestWakeLock();
           initHostPeerBroker(state.rideCode);
@@ -2278,29 +3653,27 @@
         }
       });
 
-      el.btnToggleActiveQr.addEventListener("click", () => {
-        setQrDrawerOpen(!state.qrOpen);
-      });
-
+      el.btnToggleActiveQr.addEventListener("click", () => setQrDrawerOpen(!state.qrOpen));
       el.btnCopyJoinLink.addEventListener("click", () => {
-        if (state.rideCode) {
-          copyStringSafely(buildJoinUrl(state.rideCode), "JOIN LINK");
-        }
+        if (state.rideCode) copyStringSafely(buildJoinUrl(state.rideCode), "JOIN LINK");
       });
 
       document.getElementById("btnGoJoin").addEventListener("click", () => {
         ensureAudioContextUnlocked();
+        connectLocalLanWebSocket();
         playRadioBeep(1050, 0.05);
         state.role = "CLIENT";
         state.discoveredRides.clear();
         el.roleBadge.textContent = "SCAN";
         el.statusText.textContent = "SWEEP";
-        el.hwLed.className = "w-3 h-3 rounded-full bg-blue-400 shadow-[0_0_10px_#60a5fa] border border-black";
+        el.hwLed.style.background = "#3b82f6";
         renderDiscoveredRides();
+        document.getElementById("offlineJoinDetails").open = !navigator.onLine;
         showScreen("JOIN");
       });
 
       document.getElementById("btnScanRides").addEventListener("click", () => {
+        connectLocalLanWebSocket();
         playRadioBeep(1050, 0.04);
         renderDiscoveredRides();
       });
@@ -2320,7 +3693,6 @@
         if (state.role !== "NONE") disconnectRide(true);
       });
 
-      // Unlock audio playback on any screen tap if browser blocked autoplay
       document.body.addEventListener("pointerdown", () => {
         ensureAudioContextUnlocked();
         state.peers.forEach(p => {
@@ -2330,7 +3702,6 @@
         });
       });
 
-      // Handle QR code URL parameter (?join=1234) automatically on page load
       const params = new URLSearchParams(window.location.search);
       const qrJoinCode = params.get("join");
       if (qrJoinCode && /^\d{4}$/.test(qrJoinCode)) {
@@ -2339,10 +3710,12 @@
         el.lcdMainCode.textContent = qrJoinCode;
         el.roleBadge.textContent = "SCAN";
         el.statusText.textContent = "READY";
+        document.getElementById("offlineJoinDetails").open = !navigator.onLine;
         showScreen("JOIN");
         showBanner(`CH-${qrJoinCode} DETECTED — TAP LOCK TO JOIN`, false);
       }
 
+      connectLocalLanWebSocket();
       refreshAudioDevices(false);
     })();
   </script>
