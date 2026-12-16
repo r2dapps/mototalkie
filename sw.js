@@ -1,9 +1,12 @@
-const CACHE_NAME = "biketalk-pwa-v7";
+const CACHE_NAME = "biketalk-pwa-v9";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./icon-180.png",
+  "./icon-192.png",
+  "./icon-512.png",
   "./vendor/qrcode.min.js",
   "./vendor/jsQR.min.js",
   "./vendor/peerjs.min.js"

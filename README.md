@@ -18,11 +18,12 @@ BikeTalk automatically selects the best available signaling path without locking
 - **SQUAD**: Live squad roster, quick voice target selector (`ALL (GROUP)` or individual `@RIDER`), one-tap DM jump, shareable join URL + QR drawer, and Host moderation (`MUTE`, flashing `WARN` siren overlay, and `KICK`).
 - **CHAT**: One-tap tactical quick cards (`PULL OVER`, `FUEL LOW`, `HAZARD`, `WAIT UP`, `SLOW DOWN`, `ALL GOOD`) alongside group and direct text messaging over WebRTC DataChannels and the signaling bus.
 - **ALERTS**: Chronological notifications log with `CLEAR ALL`.
-- **SETTINGS**: Hardware mic/speaker routing (`SCAN HW` / `setSinkId`), real-time Web Audio **DSP Voice Filters**, and **5 Skins with Day & Night Modes**.
+- **SETTINGS**: Collapsible sections for hardware mic/speaker routing (`SCAN HW` / `setSinkId`), real-time Web Audio **TX/RX Radio Effects & Voice Noise Cancellation**, and **5 Skins with Day & Night Modes** (Green backlit Night LCD / Amber backlit Day LCD).
 
-### Real-Time DSP Voice Processing & Themes
-- **DSP Presets**: `BYPASS`, `VHF RADIO`, `HELMET WIND`, and `INTERCOM PRO`.
-- **Custom Controls**: High-Pass Wind Cut (`80–600 Hz`), Low-Pass Hiss Cut (`1800–8000 Hz`), Noise Gate (`0–35`), `ECHO GUARD` (automatic RX ducking during TX), Dynamics Compressor (`COMP`), and Radio `SQUELCH` tail.
+### Real-Time TX/RX Radio Effects, Noise Cancellation & Themes
+- **DSP Scope**: Apply effects and noise cancellation to **`TX VOICE`**, **`RX VOICE`**, or **`TX + RX`** simultaneously without dropping active calls.
+- **DSP Presets**: `CLEAN` (Bypass), `WALKIE` (Walkie-Talkie RF bandpass + static + squelch), `TELEPHONY` (Tactical μ-law narrowband field phone), `DEFENCE` (Combat net modulation + crypto chirp tones + static), `VOICE NC` (Speech-focused Voice Noise Cancellation), and `WIND NC` (Highway helmet wind cut + noise gate).
+- **Custom Controls**: High-Pass Wind Cut (`80–600 Hz`), Low-Pass Hiss Cut (`1800–8000 Hz`), Radio Static Noise (`0–40%` carrier-gated hiss & crackle), Noise Gate (`0–35%`), `VOICE NC` (hardware + cascaded rumble cut + presence EQ), `ECHO GUARD` (automatic RX ducking during TX), Dynamics Compressor (`COMP`), and Radio `SQUELCH` tail & Roger/defence chirps.
 - **5 Dual-Mode Themes** (each with Day & Night palettes): `TACTICAL`, `MOTO GP`, `STEALTH`, `RETRO 80s`, and `MIL-SPEC OPS`.
 
 ---
@@ -54,7 +55,7 @@ By default the server listens on port `8080` (override with `PORT=3000 node serv
 > Place `key.pem` and `cert.pem` next to `server.js` to automatically launch in **HTTPS + WSS** mode (`key.pem` / `cert.pem` are ignored by `.gitignore`), or test locally on `http://localhost:8080`.
 
 ### 2. Static / HTTPS Hosting (Online + Cached Offline PWA)
-Serve the directory from any static HTTPS host (such as GitHub Pages). On first load, `sw.js` caches all local assets (`index.html`, `manifest.webmanifest`, `icon.svg`, and `vendor/*`) for offline use.
+Serve the directory from any static HTTPS host (such as GitHub Pages). On first load, `sw.js` caches all local assets (`index.html`, `manifest.webmanifest`, `icon.svg`, `icon-180.png`, `icon-192.png`, `icon-512.png`, and `vendor/*`) for offline use.
 
 ### 3. Direct Offline QR / Key Pairing (No Server, No Internet)
 1. **Host** taps `HOST TX` and opens the QR / Offline Pair drawer in the **SQUAD** tab.
@@ -69,9 +70,10 @@ Serve the directory from any static HTTPS host (such as GitHub Pages). On first 
 | :--- | :--- |
 | `index.html` | Single-file PWA UI, WebRTC mesh engine, Web Audio DSP pipeline, QR pairing, and signaling client |
 | `server.js` | Zero-dependency HTTP/HTTPS static file server and RFC 6455 WebSocket signaling relay |
-| `sw.js` | Service worker (`biketalk-pwa-v7`) with network-first + 3s timeout cache fallback |
+| `sw.js` | Service worker (`biketalk-pwa-v9`) with network-first + 3s timeout cache fallback |
 | `manifest.webmanifest` | Standalone PWA manifest and theme metadata |
-| `icon.svg` | Vector app icon |
+| `icon.svg`, `icon-*.png` | Vector icon and iOS/Android PNG icons (`180`, `192`, `512`) |
+| `CROSS_PLATFORM_PLAN.md` | Multi-channel architecture and native iOS/Android/Windows development plan |
 | `vendor/peerjs.min.js` | Bundled PeerJS library for offline-capable loading |
 | `vendor/qrcode.min.js` | Bundled QR code generator |
 | `vendor/jsQR.min.js` | Bundled QR code decoder fallback when `BarcodeDetector` is unavailable |
