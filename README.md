@@ -4,6 +4,20 @@ Offline-first, peer-to-peer WebRTC motorcycle and group voice intercom built as 
 
 ---
 
+## Promo Video
+
+<video src="./promo/MotoTalkie_Promo_Landscape_16x9.mp4" controls width="100%"></video>
+
+- **Landscape (16:9 — LinkedIn & Facebook):** [MotoTalkie_Promo_Landscape_16x9.mp4](./promo/MotoTalkie_Promo_Landscape_16x9.mp4) (`1920x1080`, `26s`)
+- **Portrait (9:16 — Instagram Reels, WhatsApp Status & Facebook Reels):** [MotoTalkie_Promo_Portrait_9x16.mp4](./promo/MotoTalkie_Promo_Portrait_9x16.mp4) (`1080x1920`, `26s`)
+- **Portrait Preview Variant:** [moto-talkie-promo-preview.mp4](./promo/moto-talkie-promo-preview.mp4) (`1080x1920`, `26s`)
+
+**Description:** Moto Talkie turns the phones riders already carry into an offline tactical walkie-talkie for highways, hills, and remote trails — combining local Wi-Fi/hotspot relays, direct camera QR handshakes, Day/Night backlit LCDs, wind-cut voice DSP, one-tap group alerts, and a locked-hold circular Push-To-Talk button across iPhone, iPad, Android, and desktop.
+
+**Tags:** `moto-talkie` `motorcycle-intercom` `offline-walkie-talkie` `webrtc` `p2p-voice` `pwa` `group-riding` `local-wifi` `qr-pairing` `dsp-audio`
+
+---
+
 ## Key Features
 
 ### Hybrid Signaling & Zero-Internet Operation
@@ -74,6 +88,7 @@ Serve the directory from any static HTTPS host (such as GitHub Pages). On first 
 | `manifest.webmanifest` | Standalone PWA manifest and theme metadata |
 | `icon.svg`, `icon-*.png` | Vector icon and iOS/Android PNG icons (`180`, `192`, `512`) |
 | `CROSS_PLATFORM_PLAN.md` | Multi-channel architecture and native iOS/Android/Windows development plan |
+| `promo/` | Landscape (`16:9`) and Portrait (`9:16`) promotional MP4 videos |
 | `vendor/peerjs.min.js` | Bundled PeerJS library for offline-capable loading |
 | `vendor/qrcode.min.js` | Bundled QR code generator |
 | `vendor/jsQR.min.js` | Bundled QR code decoder fallback when `BarcodeDetector` is unavailable |
